@@ -1,0 +1,161 @@
+"""Supervisor: keeps the paper bots alive, simulates the account-recycling model, checkpoints to git.
+
+Every minute:
+  - restart any bot whose process died (it resumes from its SQLite db)
+  - recycle bots: if the account BREACHED its floor -> ledger 'buy' (-fee), archive db, fresh account
+                  if realized profit >= CLAIM_AT and nothing open -> ledger 'claim' (+95%), fresh account
+Every 15 minutes: snapshot dbs + STATUS.md into state/ and `git commit` (rollback points).
+Run:  nohup python3 scripts/supervisor.py > state/supervisor.log 2>&1 &
+"""
+from __future__ import annotations
+
+import csv
+import json
+import shutil
+import sqlite3
+import subprocess
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+STATE = ROOT / "state"
+LEDGER = STATE / "ledger.csv"
+SYMS = ["BTC-PERP", "ETH-PERP", "SOL-PERP"]
+BOTS = [
+    {"name": "standard_5k", "db": "data/paper_5k.db", "recycle": False,
+     "args": ["--strategy", "cascade_fast", "--risk", "0.5"]},
+    {"name": "aggr_long", "db": "data/paper_aggr_long.db", "recycle": True,
+     "args": ["--strategy", "cascade_aggr", "--risk", "3", "--cluster-cap", "0"]},
+    {"name": "aggr_both", "db": "data/paper_aggr_both.db", "recycle": True,
+     "args": ["--strategy", "cascade_aggr", "--both-sides", "--risk", "3", "--cluster-cap", "0"]},
+]
+COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
+FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
+CHECKPOINT_EVERY = 15 * 60
+
+
+def log(msg):
+    print(time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()), msg, flush=True)
+
+
+def pids(db: str) -> list[int]:
+    out = subprocess.run(["pgrep", "-f", f"paper start .*--db {db}"], capture_output=True, text=True).stdout
+    return [int(x) for x in out.split()]
+
+
+def start(bot):
+    logf = open(ROOT / (bot["db"].replace(".db", ".log")), "a")
+    cmd = ["./vest", "paper", "start", "--symbols", *SYMS, *bot["args"], *COMMON, "--db", bot["db"]]
+    subprocess.Popen(cmd, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT, start_new_session=True)
+    log(f"started {bot['name']}: {' '.join(cmd)}")
+
+
+def stop(bot):
+    for p in pids(bot["db"]):
+        subprocess.run(["kill", str(p)])
+    for _ in range(30):
+        if not pids(bot["db"]):
+            return
+        time.sleep(1)
+    for p in pids(bot["db"]):
+        subprocess.run(["kill", "-9", str(p)])
+
+
+def db_state(db: str) -> dict | None:
+    p = ROOT / db
+    if not p.exists():
+        return None
+    try:
+        c = sqlite3.connect(f"file:{p}?mode=ro", uri=True, timeout=5)
+        c.row_factory = sqlite3.Row
+        realized = c.execute("SELECT COALESCE(SUM(pnl),0) s FROM trades WHERE status='closed'").fetchone()["s"]
+        n_open = c.execute("SELECT COUNT(*) n FROM trades WHERE status='open'").fetchone()["n"]
+        n_closed = c.execute("SELECT COUNT(*) n FROM trades WHERE status='closed'").fetchone()["n"]
+        wins = c.execute("SELECT COUNT(*) n FROM trades WHERE status='closed' AND pnl>0").fetchone()["n"]
+        h = c.execute("SELECT v FROM meta WHERE k='halted'").fetchone()
+        eq = c.execute("SELECT equity FROM equity ORDER BY ts_ms DESC LIMIT 1").fetchone()
+        c.close()
+        return {"realized": realized, "open": n_open, "closed": n_closed, "wins": wins,
+                "halted": (json.loads(h["v"]) if h and h["v"] not in (None, "null") else None),
+                "equity": eq["equity"] if eq else 5000.0}
+    except sqlite3.Error as e:
+        log(f"db read error {db}: {e}")
+        return None
+
+
+def ledger(bot, event, amount, note=""):
+    new = not LEDGER.exists()
+    with open(LEDGER, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(["time_utc", "bot", "event", "amount_usd", "note"])
+        w.writerow([time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime()), bot["name"], event, f"{amount:.2f}", note])
+    log(f"LEDGER {bot['name']} {event} {amount:+.2f} {note}")
+
+
+def recycle(bot, why: str):
+    stop(bot)
+    arch = STATE / "archive"
+    arch.mkdir(parents=True, exist_ok=True)
+    src = ROOT / bot["db"]
+    if src.exists():
+        shutil.move(str(src), arch / f"{Path(bot['db']).stem}.{time.strftime('%Y%m%d-%H%M%S')}.{why}.db")
+    start(bot)
+
+
+def checkpoint():
+    (STATE / "db").mkdir(parents=True, exist_ok=True)
+    lines = [f"# Paper status {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", ""]
+    totals = {}
+    if LEDGER.exists():
+        for row in csv.DictReader(open(LEDGER)):
+            t = totals.setdefault(row["bot"], {"claims": 0.0, "buys": 0.0, "n_claims": 0, "n_buys": 0})
+            if row["event"] == "claim":
+                t["claims"] += float(row["amount_usd"]); t["n_claims"] += 1
+            elif row["event"] == "buy":
+                t["buys"] += float(row["amount_usd"]); t["n_buys"] += 1
+    lines += ["| bot | running | equity | realized (current acct) | open | closed | wins | claims | accts bought | NET (claims - buys + realized) |",
+              "|---|---|---|---|---|---|---|---|---|---|"]
+    for bot in BOTS:
+        s = db_state(bot["db"]) or {}
+        if (ROOT / bot["db"]).exists():
+            src = sqlite3.connect(ROOT / bot["db"]); dst = sqlite3.connect(STATE / "db" / Path(bot["db"]).name)
+            src.backup(dst); src.close(); dst.close()
+        t = totals.get(bot["name"], {"claims": 0.0, "buys": 0.0, "n_claims": 0, "n_buys": 0})
+        net = t["claims"] + t["buys"] + s.get("realized", 0.0)
+        lines.append(f"| {bot['name']} | {'yes' if pids(bot['db']) else 'NO'} | {s.get('equity', 0):,.2f} | "
+                     f"{s.get('realized', 0):+,.2f} | {s.get('open', 0)} | {s.get('closed', 0)} | {s.get('wins', 0)} | "
+                     f"{t['n_claims']} (${t['claims']:,.2f}) | {t['n_buys']} (${-t['buys']:,.2f}) | **{net:+,.2f}** |")
+    (STATE / "STATUS.md").write_text("\n".join(lines) + "\n")
+    subprocess.run(["git", "add", "-A", "state", "brain", "vestbot", "scripts", "tests", "README.md"], cwd=ROOT)
+    r = subprocess.run(["git", "commit", "-qm", f"checkpoint {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}"],
+                       cwd=ROOT, capture_output=True, text=True)
+    log("checkpoint committed" if r.returncode == 0 else "checkpoint: nothing new")
+
+
+def main():
+    STATE.mkdir(exist_ok=True)
+    last_cp = 0.0
+    while True:
+        for bot in BOTS:
+            s = db_state(bot["db"])
+            if bot["recycle"] and s:
+                if s["halted"]:
+                    ledger(bot, "buy", -FEE, f"breach: {s['halted']}")
+                    recycle(bot, "breach")
+                    continue
+                if s["realized"] >= CLAIM_AT and s["open"] == 0:
+                    ledger(bot, "claim", SPLIT * s["realized"], f"realized {s['realized']:.2f} on {s['closed']} trades")
+                    recycle(bot, "claim")
+                    continue
+            if not pids(bot["db"]):
+                log(f"{bot['name']} not running -> restart")
+                start(bot)
+        if time.time() - last_cp >= CHECKPOINT_EVERY:
+            checkpoint()
+            last_cp = time.time()
+        time.sleep(60)
+
+
+if __name__ == "__main__":
+    main()
