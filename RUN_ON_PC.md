@@ -83,3 +83,15 @@ Claim profit whenever the account is ~$100+ above start with nothing open.
 ## Rollbacks
 Every 15 min the supervisor snapshots the databases into `state/db/` and commits to git (if Git is installed).
 `git log` lists checkpoints; `git checkout <commit> -- <file>` restores any file.
+
+## Keep it running 24/7 (one-time setup)
+1. Run once in PowerShell:
+   ```
+   powershell -ExecutionPolicy Bypass -File C:\vestbot\install_autostart.ps1
+   ```
+   - adds `run_bots.bat` to Windows Startup (starts minimized every time you log in)
+   - while plugged in: no sleep, no hibernate, closing the lid does nothing
+2. `run_bots.bat` restarts the supervisor by itself if it ever stops; the supervisor restarts any bot that crashes.
+3. Only one supervisor can run at a time (a second copy exits), so double-starting is safe.
+4. Keep the laptop plugged in and don't log out. Windows Update restarts are covered by the Startup shortcut.
+Undo autostart: Win+R -> `shell:startup` -> delete the `vestbot` shortcut.

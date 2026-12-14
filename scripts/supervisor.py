@@ -197,7 +197,23 @@ def checkpoint():
             log("pushed to GitHub" if pr.returncode == 0 else f"push failed: {pr.stderr.strip()[:200]}")
 
 
+def already_running() -> int | None:
+    """Single-instance guard: another supervisor.py process for this folder -> its pid."""
+    import os
+    import psutil
+    me = os.getpid()
+    for p in psutil.process_iter(["pid", "cmdline"]):
+        cl = p.info.get("cmdline") or []
+        if p.info["pid"] != me and any(str(a).replace("\\", "/").endswith("scripts/supervisor.py") for a in cl):
+            return p.info["pid"]
+    return None
+
+
 def main():
+    other = already_running()
+    if other:
+        log(f"another supervisor is already running (pid {other}); this copy exits to avoid duplicate bots")
+        return
     STATE.mkdir(exist_ok=True)
     start_dashboard()
     last_cp = 0.0
