@@ -144,6 +144,11 @@ def checkpoint():
     r = subprocess.run(["git", "commit", "-qm", f"checkpoint {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}"],
                        cwd=ROOT, capture_output=True, text=True)
     log("checkpoint committed" if r.returncode == 0 else "checkpoint: nothing new")
+    if r.returncode == 0:  # push rollback points to GitHub when a remote is configured
+        rem = subprocess.run(["git", "remote"], cwd=ROOT, capture_output=True, text=True).stdout.split()
+        if "origin" in rem:
+            pr = subprocess.run(["git", "push", "-q", "origin", "HEAD"], cwd=ROOT, capture_output=True, text=True)
+            log("pushed to GitHub" if pr.returncode == 0 else f"push failed: {pr.stderr.strip()[:200]}")
 
 
 def main():
