@@ -16,3 +16,4 @@ data/*.db
 data/*.db-*
 vestbot.zip
 data/vest/spreads.csv
+data/okx_*.log
