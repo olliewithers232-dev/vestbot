@@ -13,7 +13,9 @@ import csv
 import json
 import shutil
 import sqlite3
+import shutil as _sh
 import subprocess
+import sys
 import time
 from pathlib import Path
 
@@ -39,26 +41,34 @@ def log(msg):
 
 
 def pids(db: str) -> list[int]:
-    out = subprocess.run(["pgrep", "-f", f"paper start .*--db {db}"], capture_output=True, text=True).stdout
-    return [int(x) for x in out.split()]
+    """PIDs of paper engines using this db (cross-platform via psutil)."""
+    import psutil
+    out = []
+    for p in psutil.process_iter(["pid", "cmdline"]):
+        cl = p.info.get("cmdline") or []
+        if "paper" in cl and "start" in cl and "--db" in cl and cl[cl.index("--db") + 1].replace("\\", "/") == db:
+            if "vestbot.cli" in " ".join(cl):
+                out.append(p.info["pid"])
+    return out
 
 
 def start(bot):
     logf = open(ROOT / (bot["db"].replace(".db", ".log")), "a")
-    cmd = ["./vest", "paper", "start", "--symbols", *SYMS, *bot["args"], *COMMON, "--db", bot["db"]]
-    subprocess.Popen(cmd, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT, start_new_session=True)
+    cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *SYMS, *bot["args"], *COMMON,
+           "--db", bot["db"]]
+    kw = {"creationflags": 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
+    subprocess.Popen(cmd, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT, **kw)
     log(f"started {bot['name']}: {' '.join(cmd)}")
 
 
 def stop(bot):
-    for p in pids(bot["db"]):
-        subprocess.run(["kill", str(p)])
-    for _ in range(30):
-        if not pids(bot["db"]):
-            return
-        time.sleep(1)
-    for p in pids(bot["db"]):
-        subprocess.run(["kill", "-9", str(p)])
+    import psutil
+    procs = [psutil.Process(p) for p in pids(bot["db"])]
+    for p in procs:
+        p.terminate()
+    _, alive = psutil.wait_procs(procs, timeout=30)
+    for p in alive:
+        p.kill()
 
 
 def db_state(db: str) -> dict | None:
@@ -127,6 +137,9 @@ def checkpoint():
                      f"{s.get('realized', 0):+,.2f} | {s.get('open', 0)} | {s.get('closed', 0)} | {s.get('wins', 0)} | "
                      f"{t['n_claims']} (${t['claims']:,.2f}) | {t['n_buys']} (${-t['buys']:,.2f}) | **{net:+,.2f}** |")
     (STATE / "STATUS.md").write_text("\n".join(lines) + "\n")
+    if not _sh.which("git") or not (ROOT / ".git").exists():
+        log("checkpoint written (git not available, no commit)")
+        return
     subprocess.run(["git", "add", "-A", "state", "brain", "vestbot", "scripts", "tests", "README.md"], cwd=ROOT)
     r = subprocess.run(["git", "commit", "-qm", f"checkpoint {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}"],
                        cwd=ROOT, capture_output=True, text=True)
