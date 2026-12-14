@@ -5,3 +5,5 @@
 2026-12-14 20:27:50 UTC started acct500: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_fast --risk 1.9 --cluster-cap 1 --balance 500 --dd 2 --db data/paper_acct500.db
 2026-12-14 20:27:50 UTC selloff_idx not running -> restart
 2026-12-14 20:27:50 UTC started selloff_idx: /usr/local/bin/python3 -m vestbot.cli paper start --symbols SPX-USD-PERP NDX-USD-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy selloff --risk 0.5 --cluster-cap 0 --db data/paper_selloff_idx.db
+2026-12-14 20:27:51 UTC checkpoint committed
+2026-12-14 20:27:53 UTC pushed to GitHub
