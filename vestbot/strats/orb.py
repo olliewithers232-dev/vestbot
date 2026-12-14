@@ -48,3 +48,30 @@ def signals(df1m: pd.DataFrame, or_min=5, mode="dir", stop="opp", last_entry="12
                     break
     out = pd.DataFrame(rows, columns=["idx", "side", "stop", "max_bars"])
     return out[out.max_bars > 0].reset_index(drop=True)
+
+
+def signals_session(df1m: pd.DataFrame, open_utc="08:00", or_min=15, stop="opp", entry_window_min=150,
+                    hold_min=480) -> pd.DataFrame:
+    """Opening-range breakout at any UTC session open (crypto trades 24/7): Asia 00:00, London 08:00."""
+    h, mi = int(open_utc[:2]), int(open_utc[3:])
+    t = df1m.index
+    mins = t.hour * 60 + t.minute
+    day = t.normalize()
+    O, H, L, C = (df1m[k].to_numpy() for k in ("o", "h", "l", "c"))
+    o0 = h * 60 + mi
+    rows = []
+    for d in np.unique(day[mins == o0]):
+        idx = np.where(day == d)[0]
+        m = mins[idx]
+        orr = idx[(m >= o0) & (m < o0 + or_min)]
+        if len(orr) < or_min * 0.8:
+            continue
+        hi, lo = H[orr].max(), L[orr].min()
+        for i in idx[(m >= o0 + or_min) & (m < o0 + or_min + entry_window_min)]:
+            side = 1 if C[i] > hi else (-1 if C[i] < lo else 0)
+            if side:
+                st = (lo if side == 1 else hi) if stop == "opp" else (hi + lo) / 2
+                rows.append((i + 1, side, st, hold_min))
+                break
+    out = pd.DataFrame(rows, columns=["idx", "side", "stop", "max_bars"])
+    return out[out.idx < len(df1m)].reset_index(drop=True)
