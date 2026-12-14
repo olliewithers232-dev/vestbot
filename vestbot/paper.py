@@ -56,7 +56,7 @@ class Strategy(Protocol):
 
 
 PRESETS = {"asia": dict(kind="asia"), "pdhl": dict(kind="pdhl"), "or": dict(kind="or"),  # V1, V2, V6
-           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}}  # ride big crypto candles (CascadeStrategy)
+           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}, "selloff": {}}  # ride big crypto candles (CascadeStrategy)
 
 
 def make_cfg(name: str, market: str = "crypto", **over) -> LV.Cfg:
@@ -144,6 +144,43 @@ class CascadeStrategy:
             out.append(Signal(side, stop, est + side * self.tr * abs(est - stop), self.maxm,
                               f"cascade: {self.tf}m candle body>{self.k}xATR, vol>{self.vm}x median", key, self.tr))
         return out
+
+
+class SelloffStrategy:
+    """Index 'buy after a sell-off day' (brain F24; literature: index reversal, Baltussen et al.).
+    At the 15:59 New York bar close, Mon-Thu: if the day's move (close vs the previous 15:59 close)
+    <= -k x ATR14 of daily ranges, BUY at the next open; stop 1.5 ATR; no real target; exit after
+    ~24h (before the Friday close). Rare (~1/month per index): a forward-tracked candidate."""
+
+    def __init__(self, k=1.0, stop_atr=1.5, max_minutes=1430):
+        self.k, self.stop_atr, self.maxm = k, stop_atr, max_minutes
+        self.seen: set[str] = set()
+
+    def on_bar(self, symbol: str, df1m: pd.DataFrame) -> list[Signal]:
+        ny = df1m.index[-1].tz_convert("America/New_York")
+        if not (ny.hour == 15 and ny.minute == 59) or ny.dayofweek >= 4:
+            return []
+        key = f"{symbol}|selloff|{ny:%Y-%m-%d}"
+        if key in self.seen:
+            return []
+        idx_ny = df1m.index.tz_convert("America/New_York")
+        day = idx_ny.normalize()
+        g = df1m.groupby(day)
+        rng = (g["h"].max() - g["l"].min())
+        if len(rng) < 16:
+            return []
+        atr = rng.iloc[-15:-1].mean()  # 14 prior days
+        closes = df1m["c"][(idx_ny.hour == 15) & (idx_ny.minute == 59)]
+        if len(closes) < 2:
+            return []
+        move = closes.iloc[-1] - closes.iloc[-2]
+        self.seen.add(key)
+        if not np.isfinite(atr) or atr <= 0 or move > -self.k * atr:
+            return []
+        est = float(df1m["c"].iloc[-1])
+        stop = est - self.stop_atr * atr
+        return [Signal(1, stop, est + 10 * (est - stop), self.maxm,
+                       f"selloff: day move {move:+.1f} <= -{self.k}xATR({atr:.1f})", key, 10.0)]
 
 
 # ---------------------------------------------------------------- order book
@@ -642,7 +679,11 @@ def run(symbols: list[str], strategy_name: str = "or", market: str = "auto", ris
     if bad:
         raise SystemExit(f"unknown symbols {bad}; see `./vest markets`")
     markets = {s: (specs[s].session_market if market == "auto" else market) for s in symbols}
-    if strategy_name in ("cascade", "cascade_fast", "cascade_aggr"):
+    if strategy_name == "selloff":
+        cfg_over.pop("both_sides", None)
+        strat = SelloffStrategy()
+        warmup_days = max(warmup_days, 25)
+    elif strategy_name in ("cascade", "cascade_fast", "cascade_aggr"):
         fast = strategy_name != "cascade"  # 30m candles, k=2, 1.5R
         vm = 3.0 if strategy_name == "cascade_aggr" else 5.0  # aggr: looser volume filter, ~1 long/day
         strat = CascadeStrategy(k=2.0 if fast else 2.5, tf=30 if fast else 60, vol_mult=vm,

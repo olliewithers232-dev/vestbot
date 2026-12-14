@@ -38,6 +38,10 @@ BOTS = [
     # the user's real plan: $500 Instant account ($10 fee = $10 floor), near all-in, claim at +$12
     {"name": "acct500", "db": "data/paper_acct500.db", "recycle": True, "claim_at": 12.0, "fee": 10.0,
      "args": ["--strategy", "cascade_fast", "--risk", "1.9", "--cluster-cap", "1", "--balance", "500", "--dd", "2"]},
+    # forward-tracked candidate (F24): buy S&P/NQ after a sell-off day; ~1 signal/month per index
+    {"name": "selloff_idx", "db": "data/paper_selloff_idx.db", "recycle": False,
+     "syms": ["SPX-USD-PERP", "NDX-USD-PERP"],
+     "args": ["--strategy", "selloff", "--risk", "0.5", "--cluster-cap", "0"]},
 ]
 COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
 FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
@@ -62,7 +66,7 @@ def pids(db: str) -> list[int]:
 
 def start(bot):
     logf = open(ROOT / (bot["db"].replace(".db", ".log")), "a")
-    cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *SYMS, *COMMON, *bot["args"],
+    cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *bot.get("syms", SYMS), *COMMON, *bot["args"],
            "--db", bot["db"]]
     kw = {"creationflags": 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
     subprocess.Popen(cmd, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT, **kw)
