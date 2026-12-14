@@ -11,3 +11,5 @@
 2026-12-14 19:43:00 UTC started selloff_idx: /usr/local/bin/python3 -m vestbot.cli paper start --symbols SPX-USD-PERP NDX-USD-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy selloff --risk 0.5 --cluster-cap 0 --db data/paper_selloff_idx.db
 2026-12-14 19:43:01 UTC checkpoint committed
 2026-12-14 19:43:04 UTC pushed to GitHub
+2026-12-14 19:58:05 UTC checkpoint committed
+2026-12-14 19:58:07 UTC pushed to GitHub
