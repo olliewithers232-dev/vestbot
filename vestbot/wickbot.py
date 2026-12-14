@@ -81,8 +81,9 @@ class Bot:
     def __init__(self, db: Path, balance: float, risk_pct: float, dd_pct: float):
         self.s = Store(db)
         self.cfg = {"balance": balance, "risk_pct": risk_pct, "dd_pct": dd_pct, "daily_stop_pct": 0.0,
-                    "cluster_cap": 0, "strategy": "wick_flush (F35): 8x flush, limit at zone bottom, 2R + pressure"}
-        self.s.set_meta("risk", self.cfg)
+                    "cluster_cap": 0}
+        self.s.set_meta("risk", self.cfg)  # same keys as risk.RiskCfg so `vest paper status` works
+        self.s.set_meta("strategy", "wick_flush (F35): 8x flush, limit at zone bottom, 2R + pressure exit")
         self.floor = balance * (1 - dd_pct / 100)
         self.risk_usd = balance * risk_pct / 100
         mk = pd.read_csv(ROOT / "data" / "vest_markets.csv").set_index("symbol")
