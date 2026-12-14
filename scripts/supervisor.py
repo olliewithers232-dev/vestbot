@@ -32,6 +32,9 @@ BOTS = [
     # few account rebuys (looks like normal trading). Per-trade edge BTC+ETH: dev +0.145R, holdout +0.109R.
     {"name": "recycle_best", "db": "data/paper_recycle_best.db", "recycle": True, "claim_at": 150.0,
      "args": ["--strategy", "cascade_fast", "--risk", "2", "--cluster-cap", "1"]},
+    # the user's real plan: $500 Instant account ($10 fee = $10 floor), near all-in, claim at +$12
+    {"name": "acct500", "db": "data/paper_acct500.db", "recycle": True, "claim_at": 12.0, "fee": 10.0,
+     "args": ["--strategy", "cascade_fast", "--risk", "1.9", "--cluster-cap", "1", "--balance", "500", "--dd", "2"]},
 ]
 COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
 FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
@@ -56,7 +59,7 @@ def pids(db: str) -> list[int]:
 
 def start(bot):
     logf = open(ROOT / (bot["db"].replace(".db", ".log")), "a")
-    cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *SYMS, *bot["args"], *COMMON,
+    cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *SYMS, *COMMON, *bot["args"],
            "--db", bot["db"]]
     kw = {"creationflags": 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
     subprocess.Popen(cmd, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT, **kw)
@@ -161,7 +164,7 @@ def main():
             s = db_state(bot["db"])
             if bot["recycle"] and s:
                 if s["halted"]:
-                    ledger(bot, "buy", -FEE, f"breach: {s['halted']}")
+                    ledger(bot, "buy", -bot.get("fee", FEE), f"breach: {s['halted']}")
                     recycle(bot, "breach")
                     continue
                 if s["realized"] >= bot.get("claim_at", CLAIM_AT) and s["open"] == 0:
