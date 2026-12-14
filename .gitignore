@@ -14,3 +14,4 @@ __pycache__/
 # live sqlite files are snapshotted into state/ by the checkpoint job instead
 data/*.db
 data/*.db-*
+vestbot.zip
