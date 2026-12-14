@@ -3,7 +3,7 @@
 Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new refinements are chosen on dev data
 (2025-01..2026-06) and then judged on FORWARD paper data (from 2026-12-14). Main markets only: BTC, ETH, NQ, ES (gold OK).
 
-1. [ ] Funding + open-interest filters for the BTC/ETH cascade signal. Get history from data.binance.vision
+1. [x] (done 2026-12-14: no robust filter, see F26) Funding + open-interest filters for the BTC/ETH cascade signal. Get history from data.binance.vision
        (futures/um/daily/metrics/<SYM>/ for OI, futures/um/monthly/fundingRate/<SYM>/). Hypotheses (lit review):
        cascades with FALLING OI (liquidations) revert more → skip them; skip longs when funding is extreme positive.
 2. [ ] Signal-quality filters from the literature on dev data: candle closes in the top/bottom 20% of its range;
