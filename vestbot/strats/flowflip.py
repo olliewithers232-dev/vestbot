@@ -36,7 +36,7 @@ def hvn_levels(df: pd.DataFrame, n_hvn=3, bin_frac=0.001) -> pd.DataFrame:
 
 
 def signals(df: pd.DataFrame, swing_h=12, zone_w=0.0015, flush_k=2.0, flip_wait=20, flip_share=0.6,
-            max_depth=0.005, min_stop=0.0035, sides="long", use_hvn=True, cooldown=30):
+            max_depth=0.005, min_stop=0.0035, sides="long", use_hvn=True, cooldown=30, move_k=0.0):
     O, H, L, C = (df[k].to_numpy() for k in ("o", "h", "l", "c"))
     V, BV = df["v"].to_numpy(), df["buy_v"].to_numpy()
     D = BV - (V - BV)
@@ -45,6 +45,10 @@ def signals(df: pd.DataFrame, swing_h=12, zone_w=0.0015, flush_k=2.0, flip_wait=
     med15 = flow15.abs().rolling(1440, min_periods=600).median().shift(1).to_numpy()
     flow15 = flow15.to_numpy()
     share = np.where(V > 0, BV / np.maximum(V, 1e-12), 0.5)
+    # size of the 15-min move into the zone vs a typical 15-min move (prior day): 'big flush' filter
+    mv15 = pd.Series(C, index=df.index).diff(15).abs()
+    typ15 = mv15.rolling(1440, min_periods=600).median().shift(1).to_numpy()
+    C15 = np.r_[np.full(15, np.nan), C[:-15]]
     hv = hvn_levels(df) if use_hvn else None
     day_idx = df.index.floor("D")
     zones = []  # list of (side, centre array)
@@ -69,6 +73,9 @@ def signals(df: pd.DataFrame, swing_h=12, zone_w=0.0015, flush_k=2.0, flip_wait=
         came = np.r_[np.full(15, False), (C[:-15] > top[15:]) if side == 1 else (C[:-15] < top[15:])]
         inzone = (L <= top) if side == 1 else (H >= top)
         heavy = (flow15 * side <= -flush_k * med15)
+        if move_k > 0:  # price must have dropped (rallied) into the zone by >= move_k x typical 15m move
+            ext15 = L if side == 1 else H
+            heavy &= ((C15 - ext15) * side) >= move_k * typ15
         for i in np.where(came & inzone & heavy & np.isfinite(zc))[0]:
             cands.append((int(i), side, float(zc[i]), float(bot[i])))
     cands.sort()

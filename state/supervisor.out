@@ -1,3 +1,8 @@
-2026-12-14 20:46:07 UTC dashboard on http://localhost:8050
-2026-12-14 20:46:08 UTC checkpoint committed
-2026-12-14 20:46:10 UTC pushed to GitHub
+2026-12-14 21:25:43 UTC dashboard on http://localhost:8050
+2026-12-14 21:25:43 UTC recycle_best not running -> restart
+2026-12-14 21:25:43 UTC started recycle_best: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_fast --risk 2 --cluster-cap 1 --db data/paper_recycle_best.db
+2026-12-14 21:25:43 UTC acct500 not running -> restart
+2026-12-14 21:25:43 UTC started acct500: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_fast --risk 1.9 --cluster-cap 1 --balance 500 --dd 2 --db data/paper_acct500.db
+2026-12-14 21:25:44 UTC selloff_idx not running -> restart
+2026-12-14 21:25:44 UTC started selloff_idx: /usr/local/bin/python3 -m vestbot.cli paper start --symbols SPX-USD-PERP NDX-USD-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy selloff --risk 0.5 --cluster-cap 0 --db data/paper_selloff_idx.db
+2026-12-14 21:25:44 UTC started live setup scanner (all Vest markets -> data/setup_journal.csv)
