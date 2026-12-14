@@ -6,3 +6,9 @@
 2026-12-14 14:24:08 UTC started recycle_best: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP SOL-PERP --strategy cascade_fast --risk 3.6 --cluster-cap 1 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_recycle_best.db
 2026-12-14 14:24:08 UTC checkpoint committed
 2026-12-14 14:24:10 UTC pushed to GitHub
+2026-12-14 14:27:28 UTC standard_5k not running -> restart
+2026-12-14 14:27:28 UTC started standard_5k: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --strategy cascade_fast --risk 0.5 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_5k.db
+2026-12-14 14:27:28 UTC aggr_long not running -> restart
+2026-12-14 14:27:28 UTC started aggr_long: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --strategy cascade_aggr --risk 3 --cluster-cap 0 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_aggr_long.db
+2026-12-14 14:27:28 UTC recycle_best not running -> restart
+2026-12-14 14:27:28 UTC started recycle_best: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --strategy cascade_fast --risk 2 --cluster-cap 1 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_recycle_best.db

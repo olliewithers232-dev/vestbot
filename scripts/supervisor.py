@@ -22,15 +22,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 STATE = ROOT / "state"
 LEDGER = STATE / "ledger.csv"
-SYMS = ["BTC-PERP", "ETH-PERP", "SOL-PERP"]
+SYMS = ["BTC-PERP", "ETH-PERP"]  # main markets only (user, 2026-12-14); BTC+ETH edge > with SOL
 BOTS = [
     {"name": "standard_5k", "db": "data/paper_5k.db", "recycle": False,
      "args": ["--strategy", "cascade_fast", "--risk", "0.5"]},
     {"name": "aggr_long", "db": "data/paper_aggr_long.db", "recycle": True,
      "args": ["--strategy", "cascade_aggr", "--risk", "3", "--cluster-cap", "0"]},
-    # best money-management setting (data/results_money_mgmt.csv): dev +$5.86/day, holdout +$5.96/day
-    {"name": "recycle_best", "db": "data/paper_recycle_best.db", "recycle": True, "claim_at": 250.0,
-     "args": ["--strategy", "cascade_fast", "--risk", "3.6", "--cluster-cap", "1"]},
+    # BTC+ETH, one position at a time, $100 risk (2%), claim at +$150: dev +$3.40/day, holdout +$6.79/day,
+    # few account rebuys (looks like normal trading). Per-trade edge BTC+ETH: dev +0.145R, holdout +0.109R.
+    {"name": "recycle_best", "db": "data/paper_recycle_best.db", "recycle": True, "claim_at": 150.0,
+     "args": ["--strategy", "cascade_fast", "--risk", "2", "--cluster-cap", "1"]},
 ]
 COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
 FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
