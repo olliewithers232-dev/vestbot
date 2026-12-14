@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# vestbot CLI wrapper: ./vest <command> [args]   (see ./vest -h)
+cd "$(dirname "$(readlink -f "$0")")" && exec python3 -m vestbot.cli "$@"

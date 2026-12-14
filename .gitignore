@@ -1,0 +1,16 @@
+# large/raw market data (re-downloadable with the CLI)
+data/*.parquet
+data/duka/
+data/flow/
+data/vest/*.parquet
+data/*.log
+data/vest/*.log
+data/paper.db*
+data/paper_500.db
+data/paper_cascade.db
+__pycache__/
+*.pyc
+.pytest_cache/
+# live sqlite files are snapshotted into state/ by the checkpoint job instead
+data/*.db
+data/*.db-*
