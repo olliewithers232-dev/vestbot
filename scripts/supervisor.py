@@ -49,7 +49,15 @@ CHECKPOINT_EVERY = 15 * 60
 
 
 def log(msg):
-    print(time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()), msg, flush=True)
+    """Print to the console (visible in the run_bots.bat window) AND append to state/supervisor.log."""
+    line = f"{time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())} {msg}"
+    print(line, flush=True)
+    try:
+        STATE.mkdir(exist_ok=True)
+        with open(STATE / "supervisor.log", "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
 
 
 def pids(db: str) -> list[int]:
