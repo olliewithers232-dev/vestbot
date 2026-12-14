@@ -142,3 +142,97 @@ def simulate(df: pd.DataFrame, sig: pd.DataFrame, press_k=4.0, target_r=None, ho
         out.append((df.index[i], side, ((px - entry) * side - fee) / risk, why, j - i, 1e4 * risk / entry))
         busy = j
     return pd.DataFrame(out, columns=["time", "side", "r", "exit", "bars", "risk_bp"])
+
+
+def signals_wick(df: pd.DataFrame, move_k=8.0, flush_k=2.0, limit_at="zone", fill_from=1, wait=20,
+                 stop_frac=0.004, swing_h=12, zone_w=0.0015, sides="long", cooldown=30):
+    """The user's actual entry: a LIMIT order resting in the zone during a qualifying flush,
+    filled on the wick (before knowing how the candle closes). limit_at: 'zone' (centre) or
+    'bottom' (zone edge, deeper). fill_from: 0 = can fill inside the flush bar itself (optimistic:
+    assumes the 8x move was seen intrabar), 1 = from the next bar (conservative).
+    Returns idx = fill bar, entry = limit price, stop."""
+    base = signals.__wrapped__ if hasattr(signals, "__wrapped__") else None  # noqa: F841
+    O, H, L, C = (df[k].to_numpy() for k in ("o", "h", "l", "c"))
+    V, BV = df["v"].to_numpy(), df["buy_v"].to_numpy()
+    D = BV - (V - BV)
+    n = len(df)
+    flow15 = pd.Series(D, index=df.index).rolling(15).sum()
+    med15 = flow15.abs().rolling(1440, min_periods=600).median().shift(1).to_numpy()
+    flow15 = flow15.to_numpy()
+    typ15 = pd.Series(C, index=df.index).diff(15).abs().rolling(1440, min_periods=600).median().shift(1).to_numpy()
+    C15 = np.r_[np.full(15, np.nan), C[:-15]]
+    hv = hvn_levels(df)
+    day_idx = df.index.floor("D")
+    zones = []
+    for side in ((1, -1) if sides == "both" else (1,)):
+        win = swing_h * 60
+        if side == 1:
+            lvl = df["l"].rolling(win - 60, min_periods=win // 2).min().shift(60)
+            lvl = lvl.where(df["l"].rolling(59).min().shift(1) > lvl)
+        else:
+            lvl = df["h"].rolling(win - 60, min_periods=win // 2).max().shift(60)
+            lvl = lvl.where(df["h"].rolling(59).max().shift(1) < lvl)
+        zones.append((side, lvl.to_numpy()))
+        for j in range(hv.shape[1]):
+            zones.append((side, hv[j].reindex(day_idx).to_numpy()))
+    cands = []
+    for side, zc in zones:
+        top = zc * (1 + zone_w) if side == 1 else zc * (1 - zone_w)
+        came = np.r_[np.full(15, False), (C[:-15] > top[15:]) if side == 1 else (C[:-15] < top[15:])]
+        inz = (L <= top) if side == 1 else (H >= top)
+        ext15 = L if side == 1 else H
+        ok = came & inz & np.isfinite(zc) & (flow15 * side <= -flush_k * med15) & \
+            (((C15 - ext15) * side) >= move_k * typ15)
+        for i in np.where(ok)[0]:
+            cands.append((int(i), side, float(zc[i])))
+    cands.sort()
+    rows, last = [], {1: -10**9, -1: -10**9}
+    for i, side, zc_i in cands:
+        if i - last[side] < cooldown or i + 2 >= n:
+            continue
+        lim = zc_i if limit_at == "zone" else zc_i * (1 - side * zone_w)
+        for j in range(i + fill_from, min(i + wait, n - 1)):
+            if (L[j] <= lim) if side == 1 else (H[j] >= lim):
+                px = min(lim, O[j]) if side == 1 else max(lim, O[j])  # gap through -> filled at the open
+                rows.append((j, side, px, px * (1 - side * stop_frac), i))
+                last[side] = j
+                break
+    return pd.DataFrame(rows, columns=["idx", "side", "entry", "stop", "flush_i"])
+
+
+def simulate_wick(df: pd.DataFrame, sig: pd.DataFrame, press_k=6.0, target_r=None, hold=360,
+                  taker=0.0001, half_spread=0.00005, stop_slip=0.0003):
+    """Maker (limit) entry at sig.entry inside bar idx (no fee, no spread). Conservative: if the fill
+    bar also reaches the stop, it's a loss. Exits as in simulate()."""
+    O, H, L, C = (df[k].to_numpy() for k in ("o", "h", "l", "c"))
+    V, BV = df["v"].to_numpy(), df["buy_v"].to_numpy()
+    D = BV - (V - BV)
+    medd = pd.Series(np.abs(D)).rolling(360, min_periods=120).median().shift(1).to_numpy()
+    n, out, busy = len(df), [], -1
+    for r in sig.itertuples():
+        i, side, entry, stop = int(r.idx), int(r.side), float(r.entry), float(r.stop)
+        if i <= busy or i >= n - 1:
+            continue
+        risk = (entry - stop) * side
+        tgt = entry + side * target_r * risk if target_r else None
+        px, why, j = None, "time", min(i + hold, n - 1)
+        for k in range(i, min(i + hold, n - 1)):
+            if (L[k] <= stop) if side == 1 else (H[k] >= stop):
+                px = (stop if k == i else (min(O[k], stop) if side == 1 else max(O[k], stop)))
+                px *= (1 - side * (half_spread + stop_slip)); why, j = "stop", k
+                break
+            if k == i:
+                continue  # after the fill inside bar i we can't know the order of the rest of the bar
+            if tgt is not None and ((H[k] >= tgt) if side == 1 else (L[k] <= tgt)):
+                px, why, j = tgt, "target", k
+                break
+            if np.isfinite(medd[k]) and D[k] * side <= -press_k * medd[k] and \
+                    ((C[k] < L[k - 1]) if side == 1 else (C[k] > H[k - 1])):
+                px = O[k + 1] * (1 - side * half_spread); why, j = "pressure", k + 1
+                break
+        if px is None:
+            px = C[j] * (1 - side * half_spread)
+        fee = 0 if why == "target" else taker * px
+        out.append((df.index[i], side, ((px - entry) * side - fee) / risk, why, j - i))
+        busy = j
+    return pd.DataFrame(out, columns=["time", "side", "r", "exit", "bars"])
