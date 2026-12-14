@@ -178,6 +178,11 @@ def checkpoint():
                      f"{s.get('realized', 0):+,.2f} | {s.get('open', 0)} | {s.get('closed', 0)} | {s.get('wins', 0)} | "
                      f"{t['n_claims']} (${t['claims']:,.2f}) | {t['n_buys']} (${-t['buys']:,.2f}) | **{net:+,.2f}** |")
     (STATE / "STATUS.md").write_text("\n".join(lines) + "\n")
+    try:  # snapshot the live scanner journal (fresh out-of-sample data) into the committed state/ folder
+        if (ROOT / "data" / "setup_journal.csv").exists():
+            shutil.copyfile(ROOT / "data" / "setup_journal.csv", STATE / "setup_journal.csv")
+    except OSError:
+        pass
     try:
         _dashboard().render_snapshot(STATE / "dashboard.html")
     except Exception as e:  # a dashboard error must never break the checkpoint
@@ -186,7 +191,7 @@ def checkpoint():
         log("checkpoint written (git not available, no commit)")
         return
     subprocess.run(["git", "add", "-A", "state", "brain", "vestbot", "scripts", "tests", "README.md"], cwd=ROOT)
-    subprocess.run(["git", "add", "data/setup_journal.csv"], cwd=ROOT, capture_output=True)
+    pass  # the live setup journal is snapshotted into state/ above (data/setup_journal.csv is ignored)
     r = subprocess.run(["git", "commit", "-qm", f"checkpoint {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}"],
                        cwd=ROOT, capture_output=True, text=True)
     log("checkpoint committed" if r.returncode == 0 else "checkpoint: nothing new")
