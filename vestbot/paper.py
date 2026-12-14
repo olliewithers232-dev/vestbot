@@ -56,7 +56,7 @@ class Strategy(Protocol):
 
 
 PRESETS = {"asia": dict(kind="asia"), "pdhl": dict(kind="pdhl"), "or": dict(kind="or"),  # V1, V2, V6
-           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}, "selloff": {}}  # ride big crypto candles (CascadeStrategy)
+           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}, "selloff": {}, "orb": {}, "orb15": {}}  # ride big crypto candles (CascadeStrategy)
 
 
 def make_cfg(name: str, market: str = "crypto", **over) -> LV.Cfg:
@@ -181,6 +181,46 @@ class SelloffStrategy:
         stop = est - self.stop_atr * atr
         return [Signal(1, stop, est + 10 * (est - stop), self.maxm,
                        f"selloff: day move {move:+.1f} <= -{self.k}xATR({atr:.1f})", key, 10.0)]
+
+
+class OrbStrategy:
+    """US-open opening-range BREAKOUT (brain F36; positive on ETH 2025-26, flat/negative on indices):
+    after the first `or_min` minutes from 09:30 NY, the first 1m CLOSE beyond the range (until 12:00 NY)
+    -> enter at the next open in that direction; stop at the opposite side of the range; target
+    `target_r` R; flat at the 15:59 NY close (max_minutes). Weekdays, one signal per day."""
+
+    def __init__(self, or_min=15, target_r=10.0, last_entry_min=12 * 60):
+        self.or_min, self.tr, self.le = or_min, target_r, last_entry_min
+        self.done: set[str] = set()
+
+    def on_bar(self, symbol: str, df1m: pd.DataFrame) -> list[Signal]:
+        ny_last = df1m.index[-1].tz_convert("America/New_York")
+        m = ny_last.hour * 60 + ny_last.minute
+        if ny_last.dayofweek >= 5 or not (570 + self.or_min <= m < self.le):
+            return []
+        key = f"{symbol}|orb{self.or_min}|{ny_last:%Y-%m-%d}"
+        if key in self.done:
+            return []
+        today = df1m[df1m.index.tz_convert("America/New_York").normalize() == ny_last.normalize()]
+        tm = today.index.tz_convert("America/New_York")
+        mins = tm.hour * 60 + tm.minute
+        orr = today[(mins >= 570) & (mins < 570 + self.or_min)]
+        if len(orr) < self.or_min * 0.8:
+            return []
+        hi, lo = orr["h"].max(), orr["l"].min()
+        after = today[(mins >= 570 + self.or_min) & (mins < m)]  # earlier post-OR bars: already broken?
+        if ((after["c"] > hi) | (after["c"] < lo)).any():
+            self.done.add(key)
+            return []
+        c = float(df1m["c"].iloc[-1])
+        side = 1 if c > hi else (-1 if c < lo else 0)
+        if not side:
+            return []
+        self.done.add(key)
+        stop = lo if side == 1 else hi
+        mins_left = max(1, 959 - m)
+        return [Signal(side, stop, c + side * self.tr * abs(c - stop), mins_left,
+                       f"ORB{self.or_min}: close {c:,.2f} beyond range {lo:,.2f}-{hi:,.2f}", key, self.tr)]
 
 
 # ---------------------------------------------------------------- order book
@@ -679,7 +719,10 @@ def run(symbols: list[str], strategy_name: str = "or", market: str = "auto", ris
     if bad:
         raise SystemExit(f"unknown symbols {bad}; see `./vest markets`")
     markets = {s: (specs[s].session_market if market == "auto" else market) for s in symbols}
-    if strategy_name == "selloff":
+    if strategy_name == "orb15":
+        cfg_over.pop("both_sides", None)
+        strat = OrbStrategy(or_min=15)
+    elif strategy_name == "selloff":
         cfg_over.pop("both_sides", None)
         strat = SelloffStrategy()
         warmup_days = max(warmup_days, 25)

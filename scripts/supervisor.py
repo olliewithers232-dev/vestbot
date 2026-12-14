@@ -40,6 +40,9 @@ BOTS = [
     {"name": "selloff_idx", "db": "data/paper_selloff_idx.db", "recycle": False,
      "syms": ["SPX-USD-PERP", "NDX-USD-PERP"],
      "args": ["--strategy", "selloff", "--risk", "0.5", "--cluster-cap", "0"]},
+    # US-open 15-min range breakout on ETH (F36): forward-tracked candidate
+    {"name": "orb_eth", "db": "data/paper_orb_eth.db", "recycle": False, "syms": ["ETH-PERP"],
+     "args": ["--strategy", "orb15", "--risk", "1", "--cluster-cap", "0"]},
     # wick-flush (F35): limit buy at the zone bottom after an 8x flush; forward-tracked candidate
     {"name": "wick_flush", "db": "data/paper_wick.db", "recycle": False, "module": "vestbot.wickbot",
      "args": ["--balance", "5000", "--risk", "1", "--dd", "4"]},
