@@ -33,6 +33,8 @@ chmod +x vest
 | `vestbot/paper.py` | live paper engine: WS feed, strategy plug-ins, simulated fills, SQLite, signal tickets |
 | `vestbot/risk.py` | Vest funded rules: static drawdown floor, sizing, one position per market, blackouts |
 | `vestbot/cli.py`, `./vest` | command line |
+| `vestbot/dashboard.py` | supervision dashboard (http://localhost:8050): bots, positions, signals, ledger, pause/resume |
+| `scripts/supervisor.py` | keeps the bots alive, recycles accounts, checkpoints to git, serves the dashboard |
 | `tests/` | offline tests (`python -m pytest -q tests`, or `python tests/test_paper.py`) |
 
 ## Commands
@@ -102,6 +104,12 @@ positions, last signals and last events.
 ```
 ./vest signals -n 50
 ```
+
+**dashboard**: a local web page to watch and supervise the bots. The supervisor starts it
+automatically; standalone: `python -m vestbot.dashboard [--host 127.0.0.1] [--port 8050]`. It reads the bot
+databases read-only. Its Pause/Resume buttons write `state/control.json`: a paused bot takes no new
+entries but keeps managing open positions. Every checkpoint also writes a static copy to
+`state/dashboard.html`. See `RUN_ON_PC.md`.
 
 ## How the paper engine works
 - **Feed**: one websocket subscribes to `<SYM>@kline_1m` and `<SYM>@depth`. It sends a PING every

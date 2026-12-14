@@ -4,13 +4,16 @@ Every minute:
   - restart any bot whose process died (it resumes from its SQLite db)
   - recycle bots: if the account BREACHED its floor -> ledger 'buy' (-fee), archive db, fresh account
                   if realized profit >= CLAIM_AT and nothing open -> ledger 'claim' (+95%), fresh account
-Every 15 minutes: snapshot dbs + STATUS.md into state/ and `git commit` (rollback points).
+Every 15 minutes: snapshot dbs + STATUS.md + dashboard.html into state/ and `git commit` (rollback points).
+Also serves the supervision dashboard at http://localhost:8050 (vestbot/dashboard.py, background thread;
+skipped if the port is busy). Override with env DASHBOARD_HOST / DASHBOARD_PORT (DASHBOARD_PORT=0 disables).
 Run:  nohup python3 scripts/supervisor.py > state/supervisor.log 2>&1 &
 """
 from __future__ import annotations
 
 import csv
 import json
+import os
 import shutil
 import sqlite3
 import shutil as _sh
@@ -118,6 +121,28 @@ def recycle(bot, why: str):
     start(bot)
 
 
+def _dashboard():
+    """vestbot.dashboard, sharing this module (BOTS, pids) so the dashboard never re-imports the supervisor."""
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from vestbot import dashboard
+    dashboard._SUP = sys.modules[__name__]
+    return dashboard
+
+
+def start_dashboard():
+    try:
+        host, port = os.environ.get("DASHBOARD_HOST", "127.0.0.1"), int(os.environ.get("DASHBOARD_PORT", "8050"))
+        if port <= 0:
+            return None
+        srv = _dashboard().serve_in_thread(host, port)
+    except Exception as e:  # the dashboard must never stop the supervisor
+        log(f"dashboard failed to start: {e}")
+        return None
+    log(f"dashboard on http://localhost:{port}" if srv else f"dashboard: port {port} busy, not started (already running?)")
+    return srv
+
+
 def checkpoint():
     (STATE / "db").mkdir(parents=True, exist_ok=True)
     lines = [f"# Paper status {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", ""]
@@ -142,6 +167,10 @@ def checkpoint():
                      f"{s.get('realized', 0):+,.2f} | {s.get('open', 0)} | {s.get('closed', 0)} | {s.get('wins', 0)} | "
                      f"{t['n_claims']} (${t['claims']:,.2f}) | {t['n_buys']} (${-t['buys']:,.2f}) | **{net:+,.2f}** |")
     (STATE / "STATUS.md").write_text("\n".join(lines) + "\n")
+    try:
+        _dashboard().render_snapshot(STATE / "dashboard.html")
+    except Exception as e:  # a dashboard error must never break the checkpoint
+        log(f"dashboard snapshot failed: {type(e).__name__}: {e}")
     if not _sh.which("git") or not (ROOT / ".git").exists():
         log("checkpoint written (git not available, no commit)")
         return
@@ -158,6 +187,7 @@ def checkpoint():
 
 def main():
     STATE.mkdir(exist_ok=True)
+    start_dashboard()
     last_cp = 0.0
     while True:
         for bot in BOTS:
