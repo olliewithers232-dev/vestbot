@@ -282,6 +282,7 @@ class Engine:
                  window_days: float = 16, echo: Callable = _print):
         self.symbols, self.strategy, self.specs = symbols, strategy, specs
         self.cal = calendar or RK.Calendar()
+        self.db_path = db_path
         self.store = Store(db_path)
         self.signals_log = signals_log
         self.fetch_klines = fetch_klines
@@ -391,9 +392,22 @@ class Engine:
         fill = None if why else self.open_position(symbol, sig, qty, now_ms, key)
         self.ticket(symbol, sig, qty, est, now_ms, why, fill)
 
+    def paused(self) -> str | None:
+        """Supervisor/dashboard pause switch: state/control.json {"paused": ["data/paper_x.db", ...]}.
+        Paused = no NEW entries; open positions keep being managed (stop/target/time exit)."""
+        try:
+            ctl = json.loads((Path(__file__).resolve().parent.parent / "state" / "control.json").read_text())
+        except (OSError, ValueError):
+            return None
+        me = Path(self.db_path).resolve()
+        for p in ctl.get("paused", []):
+            if (Path(__file__).resolve().parent.parent / p).resolve() == me:
+                return "paused from dashboard"
+        return None
+
     def entry_block(self, symbol: str, now_ms: int) -> str | None:
         spec, book = self.specs[symbol], self.books[symbol]
-        return (self.acct.can_open(symbol) or self.cal.blackout(spec, now_ms)
+        return (self.paused() or self.acct.can_open(symbol) or self.cal.blackout(spec, now_ms)
                 or (None if self.cal.market_open(spec, now_ms) else "market closed")
                 or (None if book.ok and now_ms - book.ts < self.STALE_MS else "no fresh order book"))
 
