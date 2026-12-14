@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>vestbot supervision</title>
+<style>
+:root{color-scheme:dark;--page:#0b0b0b;--surf:#191919;--surf2:#222;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;
+--axis:#474747;--line:rgba(255,255,255,.10);--blue:#338ced;--up:#53c556;--down:#eb6263;--good:#0aac23;--warn:#fbb315;--crit:#dc3c3d}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(11,11,11,.94);border-bottom:1px solid var(--line);padding:10px 16px;
+display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center}
+header h1{font-size:17px;margin:0 6px 0 0}.paper{font-size:11px;padding:2px 7px;border:1px solid var(--warn);color:var(--warn);border-radius:10px;margin-left:6px}
+.kv{color:var(--ink2);font-size:13px}.kv b{color:var(--ink);font-weight:600}
+main{padding:14px 16px 40px;max-width:1700px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,640px),1fr));gap:14px}
+.card{background:var(--surf);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.card h2{font-size:16px;margin:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sub{color:var(--ink2);font-size:12.5px;margin:4px 0 10px}
+.badge{font-size:11px;font-weight:700;letter-spacing:.03em;padding:2px 8px;border-radius:10px;white-space:nowrap}
+.b-run{background:rgba(10,172,35,.18);color:var(--up)}.b-down{background:rgba(220,60,61,.2);color:var(--down)}
+.b-pause{background:rgba(251,179,21,.18);color:var(--warn)}.b-halt{background:var(--crit);color:#fff}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;margin:8px 0}
+.stat{background:var(--surf2);border-radius:8px;padding:7px 9px}.stat .l{color:var(--ink2);font-size:11.5px}.stat .v{font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .s{color:var(--ink2);font-size:11px}
+.pos{color:var(--up)}.neg{color:var(--down)}.mut{color:var(--ink2)}
+.bar{height:8px;background:var(--grid);border-radius:4px;overflow:hidden;margin-top:5px}.bar>i{display:block;height:100%;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{color:var(--ink2);font-weight:500;text-align:left;border-bottom:1px solid var(--grid);padding:4px 6px;white-space:nowrap}
+td{border-bottom:1px solid #242424;padding:4px 6px;white-space:nowrap}td.wrap{white-space:normal;min-width:160px}
+.tw{overflow-x:auto;margin-top:4px}h3{font-size:13px;color:var(--ink2);font-weight:600;margin:14px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.spark{position:relative;margin-top:6px}.spark svg{display:block;width:100%;height:96px}
+.tip{position:absolute;top:0;pointer-events:none;background:#000;border:1px solid var(--line);border-radius:6px;padding:3px 7px;font-size:11.5px;display:none;white-space:nowrap}
+button{font:inherit;font-size:13px;border-radius:7px;border:1px solid var(--line);padding:6px 12px;cursor:pointer;background:var(--surf2);color:var(--ink)}
+button.pause{border-color:var(--warn);color:var(--warn)}button.resume{border-color:var(--good);color:var(--up)}button:disabled{opacity:.5;cursor:wait}
+.ctl{margin-left:auto;display:flex;align-items:center;gap:8px}.note{font-size:11.5px;color:var(--ink2)}
+.banner{border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}.banner.pause{background:rgba(251,179,21,.12);color:var(--warn)}
+.banner.halt{background:rgba(220,60,61,.18);color:#ff9d9d}.banner.err{background:rgba(220,60,61,.12);color:var(--down)}
+pre{background:#111;border:1px solid var(--line);border-radius:8px;padding:10px;font:12px/1.45 ui-monospace,Consolas,monospace;overflow-x:auto;margin:6px 0 0;white-space:pre}
+.wide{margin-top:14px}.px b{font-size:15px}.empty{color:var(--ink2);font-size:12.5px;padding:4px 0}
+.snap{background:rgba(51,140,237,.14);color:#9cc8f7;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:13px}
+details summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
+@media (max-width:560px){header{padding:8px 10px}main{padding:10px}.card{padding:11px}.stat .v{font-size:15px}}
+</style></head><body>
+<header>
+  <h1>vestbot<span class="paper">PAPER</span></h1>
+  <span class="kv">time <b id="h-time">-</b></span>
+  <span class="kv">supervisor <b id="h-sup">-</b></span>
+  <span class="kv">last checkpoint <b id="h-cp">-</b></span>
+  <span class="kv px" id="h-px"></span>
+  <span class="kv" id="h-upd"></span>
+</header>
+<main>
+  <div id="snapnote"></div>
+  <div class="grid" id="bots"></div>
+  <section class="card wide"><h2>Recycling ledger</h2>
+    <div class="sub">Simulated account-recycling: a <b>claim</b> pays out 95% of profit and starts a fresh account; a <b>buy</b> is an account purchase after a floor breach. NET = claims &minus; purchases + realized on the current account.</div>
+    <div class="tw" id="ledger"></div></section>
+  <section class="card wide"><h2>Supervisor log <span class="note">(last 30 lines of state/supervisor.log)</span></h2><pre id="log"></pre></section>
+  <section class="card wide"><h2>Signal tickets <span class="note">(latest of data/signals.log, newest last)</span></h2><pre id="tickets"></pre></section>
+</main>
+<script>window.__STATE__={"now_ms":1797263646715,"now_utc":"2026-12-14 15:54:06 UTC","supervisor":{"running":true,"pids":[1676],"last_checkpoint":"2026-12-14 15:24:36 UTC"},"prices":{"symbols":{"BTC-PERP":{"mark":46851.8,"index":46901.5,"funding_1h":-2.615e-05,"chg_pct":-1.525401107452764},"ETH-PERP":{"mark":1455.11,"index":1455.52,"funding_1h":5.9e-07,"chg_pct":-0.9755317447625139}},"error":null,"age_s":0.7},"bots":[{"name":"standard_5k","db":"data/paper_5k.db","recycle":false,"claim_at":null,"fee":null,"args":["--strategy","cascade_fast","--risk","0.5"],"strategy":"cascade_fast","both_sides":false,"pids":[1679],"paused":false,"error":null,"running":true,"risk":{"balance":5000.0,"risk_pct":0.5,"dd_pct":4.0,"daily_stop_pct":0.0,"cluster_cap":1,"floor":4800.0,"risk_usd":25.0},"halted":null,"balance":5000.0,"floor":4800.0,"equity":5000.0,"equity_engine":5000.0,"last_update_utc":"2026-12-14 15:29:55","last_update_age_s":1451,"upnl":0.0,"upnl_src":"engine","realized":0.0,"room":200.0,"room_frac":1.0,"today":0.0,"today_realized":0.0,"today_trades":0,"trades":0,"wins":0,"win_pct":null,"avg_r":null,"sum_r":0.0,"spark":[[1797257393210,5000.0],[1797257453266,5000.0],[1797257513325,5000.0],[1797257573378,5000.0],[1797257633435,5000.0],[1797257693487,5000.0],[1797257753543,5000.0],[1797257813604,5000.0],[1797257873658,5000.0],[1797257933712,5000.0],[1797257994180,5000.0],[1797258054230,5000.0],[1797258114280,5000.0],[1797258174333,5000.0],[1797258234385,5000.0],[1797258294440,5000.0],[1797258354489,5000.0],[1797258414538,5000.0],[1797258442564,5000.0],[1797258469107,5000.0],[1797258529164,5000.0],[1797258589224,5000.0],[1797258649278,5000.0],[1797258709336,5000.0],[1797258769396,5000.0],[1797258829453,5000.0],[1797258889509,5000.0],[1797258949566,5000.0],[1797259009627,5000.0],[1797259070190,5000.0],[1797259130248,5000.0],[1797259190309,5000.0],[1797259250364,5000.0],[1797259310419,5000.0],[1797259370481,5000.0],[1797259430534,5000.0],[1797259490588,5000.0],[1797259550640,5000.0],[1797259610694,5000.0],[1797259671185,5000.0],[1797259731241,5000.0],[1797259791295,5000.0],[1797259851350,5000.0],[1797259911409,5000.0],[1797259971459,5000.0],[1797260031511,5000.0],[1797260091564,5000.0],[1797260151616,5000.0],[1797260211669,5000.0],[1797260272068,5000.0],[1797260332120,5000.0],[1797260392175,5000.0],[1797260452229,5000.0],[1797260512285,5000.0],[1797260572342,5000.0],[1797260632398,5000.0],[1797260692453,5000.0],[1797260752504,5000.0],[1797260812562,5000.0],[1797260873521,5000.0],[1797260933568,5000.0],[1797260993621,5000.0],[1797261053675,5000.0],[1797261113729,5000.0],[1797261173787,5000.0],[1797261233845,5000.0],[1797261293899,5000.0],[1797261353959,5000.0],[1797261414014,5000.0],[1797261474510,5000.0],[1797261534565,5000.0],[1797261594617,5000.0],[1797261654680,5000.0],[1797261714741,5000.0],[1797261774795,5000.0],[1797261834852,5000.0],[1797261894909,5000.0],[1797261954970,5000.0],[1797262015025,5000.0],[1797262075531,5000.0],[1797262135588,5000.0],[1797262195641,5000.0]],"open":[],"signals":[],"closed":[],"last_event":{"time_utc":"2026-12-14 15:30:06","kind":"ws","msg":"disconnected (ConnectionClosedError: no close frame received or sent); reconnect in 1s"}},{"name":"aggr_long","db":"data/paper_aggr_long.db","recycle":true,"claim_at":100.0,"fee":200.0,"args":["--strategy","cascade_aggr","--risk","3","--cluster-cap","0"],"strategy":"cascade_aggr","both_sides":false,"pids":[1680],"paused":false,"error":null,"running":true,"risk":{"balance":5000.0,"risk_pct":3.0,"dd_pct":4.0,"daily_stop_pct":0.0,"cluster_cap":0,"floor":4800.0,"risk_usd":150.0},"halted":null,"balance":5000.0,"floor":4800.0,"equity":5000.0,"equity_engine":5000.0,"last_update_utc":"2026-12-14 15:29:55","last_update_age_s":1451,"upnl":0.0,"upnl_src":"engine","realized":0.0,"room":200.0,"room_frac":1.0,"today":0.0,"today_realized":0.0,"today_trades":0,"trades":0,"wins":0,"win_pct":null,"avg_r":null,"sum_r":0.0,"spark":[[1797257621867,5000.0],[1797257681922,5000.0],[1797257741976,5000.0],[1797257802035,5000.0],[1797257862085,5000.0],[1797257922143,5000.0],[1797257982203,5000.0],[1797258042261,5000.0],[1797258102316,5000.0],[1797258162366,5000.0],[1797258222823,5000.0],[1797258282875,5000.0],[1797258342930,5000.0],[1797258402980,5000.0],[1797258445024,5000.0],[1797258469075,5000.0],[1797258529133,5000.0],[1797258589190,5000.0],[1797258649238,5000.0],[1797258709295,5000.0],[1797258769343,5000.0],[1797258829402,5000.0],[1797258889458,5000.0],[1797258949522,5000.0],[1797259009574,5000.0],[1797259070344,5000.0],[1797259130402,5000.0],[1797259190455,5000.0],[1797259250509,5000.0],[1797259310558,5000.0],[1797259370615,5000.0],[1797259430673,5000.0],[1797259490723,5000.0],[1797259550776,5000.0],[1797259610832,5000.0],[1797259671315,5000.0],[1797259731369,5000.0],[1797259791423,5000.0],[1797259851481,5000.0],[1797259911539,5000.0],[1797259971588,5000.0],[1797260031641,5000.0],[1797260091696,5000.0],[1797260151750,5000.0],[1797260211801,5000.0],[1797260272277,5000.0],[1797260332337,5000.0],[1797260392392,5000.0],[1797260452448,5000.0],[1797260512501,5000.0],[1797260572554,5000.0],[1797260632615,5000.0],[1797260692676,5000.0],[1797260752730,5000.0],[1797260812785,5000.0],[1797260873328,5000.0],[1797260933386,5000.0],[1797260993444,5000.0],[1797261053503,5000.0],[1797261113558,5000.0],[1797261173618,5000.0],[1797261233680,5000.0],[1797261293737,5000.0],[1797261353794,5000.0],[1797261413845,5000.0],[1797261474371,5000.0],[1797261534429,5000.0],[1797261594486,5000.0],[1797261654540,5000.0],[1797261714589,5000.0],[1797261774647,5000.0],[1797261834703,5000.0],[1797261894757,5000.0],[1797261954812,5000.0],[1797262014868,5000.0],[1797262075395,5000.0],[1797262135455,5000.0],[1797262195512,5000.0]],"open":[],"signals":[],"closed":[],"last_event":{"time_utc":"2026-12-14 15:30:06","kind":"ws","msg":"disconnected (ConnectionClosedError: no close frame received or sent); reconnect in 1s"}},{"name":"recycle_best","db":"data/paper_recycle_best.db","recycle":true,"claim_at":150.0,"fee":200.0,"args":["--strategy","cascade_fast","--risk","2","--cluster-cap","1"],"strategy":"cascade_fast","both_sides":false,"pids":[1681],"paused":false,"error":null,"running":true,"risk":{"balance":5000.0,"risk_pct":2.0,"dd_pct":4.0,"daily_stop_pct":0.0,"cluster_cap":1,"floor":4800.0,"risk_usd":100.0},"halted":null,"balance":5000.0,"floor":4800.0,"equity":5000.0,"equity_engine":5000.0,"last_update_utc":"2026-12-14 15:29:54","last_update_age_s":1452,"upnl":0.0,"upnl_src":"engine","realized":0.0,"room":200.0,"room_frac":1.0,"today":0.0,"today_realized":0.0,"today_trades":0,"trades":0,"wins":0,"win_pct":null,"avg_r":null,"sum_r":0.0,"spark":[[1797258468910,5000.0],[1797258528966,5000.0],[1797258589017,5000.0],[1797258649073,5000.0],[1797258709124,5000.0],[1797258769183,5000.0],[1797258829238,5000.0],[1797258889295,5000.0],[1797258949350,5000.0],[1797259009400,5000.0],[1797259069907,5000.0],[1797259129959,5000.0],[1797259190013,5000.0],[1797259250066,5000.0],[1797259310120,5000.0],[1797259370177,5000.0],[1797259430231,5000.0],[1797259490286,5000.0],[1797259550341,5000.0],[1797259610394,5000.0],[1797259670852,5000.0],[1797259730904,5000.0],[1797259790960,5000.0],[1797259851016,5000.0],[1797259911065,5000.0],[1797259971121,5000.0],[1797260031175,5000.0],[1797260091227,5000.0],[1797260151282,5000.0],[1797260211333,5000.0],[1797260271834,5000.0],[1797260331892,5000.0],[1797260391947,5000.0],[1797260452000,5000.0],[1797260512057,5000.0],[1797260572114,5000.0],[1797260632168,5000.0],[1797260692220,5000.0],[1797260752267,5000.0],[1797260812325,5000.0],[1797260872824,5000.0],[1797260932874,5000.0],[1797260992930,5000.0],[1797261052988,5000.0],[1797261113046,5000.0],[1797261173105,5000.0],[1797261233164,5000.0],[1797261293219,5000.0],[1797261353270,5000.0],[1797261413325,5000.0],[1797261473812,5000.0],[1797261533868,5000.0],[1797261593923,5000.0],[1797261653975,5000.0],[1797261714035,5000.0],[1797261774089,5000.0],[1797261834146,5000.0],[1797261894204,5000.0],[1797261954255,5000.0],[1797262014308,5000.0],[1797262074801,5000.0],[1797262134851,5000.0],[1797262194907,5000.0]],"open":[],"signals":[],"closed":[],"last_event":{"time_utc":"2026-12-14 15:30:06","kind":"ws","msg":"disconnected (ConnectionClosedError: no close frame received or sent); reconnect in 1s"}},{"name":"acct500","db":"data/paper_acct500.db","recycle":true,"claim_at":12.0,"fee":10.0,"args":["--strategy","cascade_fast","--risk","1.9","--cluster-cap","1","--balance","500","--dd","2"],"strategy":"cascade_fast","both_sides":false,"pids":[1682],"paused":false,"error":null,"running":true,"risk":{"balance":500.0,"risk_pct":1.9,"dd_pct":2.0,"daily_stop_pct":0.0,"cluster_cap":1,"floor":490.0,"risk_usd":9.5},"halted":null,"balance":500.0,"floor":490.0,"equity":500.0,"equity_engine":500.0,"last_update_utc":"2026-12-14 15:29:57","last_update_age_s":1449,"upnl":0.0,"upnl_src":"engine","realized":0.0,"room":10.0,"room_frac":1.0,"today":0.0,"today_realized":0.0,"today_trades":0,"trades":0,"wins":0,"win_pct":null,"avg_r":null,"sum_r":0.0,"spark":[[1797261896984,500.0],[1797261957040,500.0],[1797262017092,500.0],[1797262077155,500.0],[1797262137212,500.0],[1797262197264,500.0]],"open":[],"signals":[],"closed":[],"last_event":{"time_utc":"2026-12-14 15:30:06","kind":"ws","msg":"disconnected (ConnectionClosedError: no close frame received or sent); reconnect in 1s"}}],"ledger":{"totals":{"standard_5k":{"claims":0.0,"n_claims":0,"buys":0.0,"n_buys":0,"realized":0.0,"recycle":false,"net":0.0},"aggr_long":{"claims":0.0,"n_claims":0,"buys":0.0,"n_buys":0,"realized":0.0,"recycle":true,"net":0.0},"recycle_best":{"claims":0.0,"n_claims":0,"buys":0.0,"n_buys":0,"realized":0.0,"recycle":true,"net":0.0},"acct500":{"claims":0.0,"n_claims":0,"buys":0.0,"n_buys":0,"realized":0.0,"recycle":true,"net":0.0}},"rows":[]},"log":["2026-12-14 14:24:08 UTC started recycle_best: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP SOL-PERP --strategy cascade_fast --risk 3.6 --cluster-cap 1 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_recycle_best.db","2026-12-14 14:24:08 UTC checkpoint committed","2026-12-14 14:24:10 UTC pushed to GitHub","2026-12-14 14:27:28 UTC standard_5k not running -> restart","2026-12-14 14:27:28 UTC started standard_5k: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --strategy cascade_fast --risk 0.5 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_5k.db","2026-12-14 14:27:28 UTC aggr_long not running -> restart","2026-12-14 14:27:28 UTC started aggr_long: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --strategy cascade_aggr --risk 3 --cluster-cap 0 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_aggr_long.db","2026-12-14 14:27:28 UTC recycle_best not running -> restart","2026-12-14 14:27:28 UTC started recycle_best: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --strategy cascade_fast --risk 2 --cluster-cap 1 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_recycle_best.db","2026-12-14 14:27:28 UTC checkpoint committed","2026-12-14 14:27:30 UTC pushed to GitHub","2026-12-14 14:42:30 UTC checkpoint committed","2026-12-14 14:42:32 UTC pushed to GitHub","2026-12-14 14:57:32 UTC checkpoint committed","2026-12-14 14:57:34 UTC pushed to GitHub","2026-12-14 15:12:34 UTC checkpoint committed","2026-12-14 15:12:36 UTC pushed to GitHub","2026-12-14 15:24:36 UTC acct500 not running -> restart","2026-12-14 15:24:36 UTC started acct500: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_fast --risk 1.9 --cluster-cap 1 --balance 500 --dd 2 --db data/paper_acct500.db","2026-12-14 15:24:36 UTC checkpoint committed","2026-12-14 15:24:38 UTC pushed to GitHub","2026-12-14 15:54:06 UTC dashboard on http://localhost:8050","2026-12-14 15:54:06 UTC standard_5k not running -> restart","2026-12-14 15:54:06 UTC started standard_5k: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_fast --risk 0.5 --db data/paper_5k.db","2026-12-14 15:54:06 UTC aggr_long not running -> restart","2026-12-14 15:54:06 UTC started aggr_long: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_aggr --risk 3 --cluster-cap 0 --db data/paper_aggr_long.db","2026-12-14 15:54:06 UTC recycle_best not running -> restart","2026-12-14 15:54:06 UTC started recycle_best: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_fast --risk 2 --cluster-cap 1 --db data/paper_recycle_best.db","2026-12-14 15:54:06 UTC acct500 not running -> restart","2026-12-14 15:54:06 UTC started acct500: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy cascade_fast --risk 1.9 --cluster-cap 1 --balance 500 --dd 2 --db data/paper_acct500.db"],"tickets":[],"control":{"paused":[],"updated_utc":null,"history":[]}};</script>
+<script>
+const SNAP = window.__STATE__ || null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = (x, d=2) => (x==null || isNaN(x)) ? "-" : Number(x).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const usd = (x, d=2) => x==null ? "-" : (x<0?"-$":"$") + num(Math.abs(x), d);
+const sgn = (x, d=2) => x==null ? "-" : (x>0?"+":x<0?"-":"") + "$" + num(Math.abs(x), d);
+const cls = x => x>0 ? "pos" : x<0 ? "neg" : "";
+const px = x => x==null ? "-" : Math.abs(x) < 10 ? num(x, 5) : num(x, 2);
+const hm = s => s ? s.slice(5, 16) : "-";
+const r2 = x => x==null ? "-" : (x>0?"+":"") + num(x, 2) + "R";
+
+function spark(b) {
+  const pts = b.spark || [];
+  if (pts.length < 2) return '<div class="empty">equity curve appears after a few minutes of running</div>';
+  const W = 600, H = 96, P = 6;
+  const ys = pts.map(p => p[1]);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  // keep the start-balance reference in view when it is near the data; show the floor only when it is close
+  if (b.balance != null && b.balance >= lo - (hi - lo) * 2 - 1 && b.balance <= hi + (hi - lo) * 2 + 1) { lo = Math.min(lo, b.balance); hi = Math.max(hi, b.balance); }
+  const showFloor = b.floor != null && b.floor >= lo - (hi - lo) * 0.5;
+  if (showFloor) lo = Math.min(lo, b.floor);
+  if (hi - lo < 1) { hi += 0.5; lo -= 0.5; }
+  const t0 = pts[0][0], t1 = pts[pts.length-1][0] || t0 + 1;
+  const X = t => P + (W - 2*P) * (t - t0) / Math.max(1, t1 - t0), Y = v => P + (H - 2*P) * (hi - v) / (hi - lo);
+  const d = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + " " + Y(p[1]).toFixed(1)).join("");
+  const hl = (v, c) => (v==null || v < lo || v > hi) ? "" : `<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="${c}" stroke-width="1" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`;
+  const hrs = (t1 - t0) / 3600000;
+  return `<div class="spark" data-bot="${esc(b.name)}"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="equity curve">
+    ${hl(b.balance, "#6a6a6a")}${showFloor ? hl(b.floor, "#dc3c3d") : ""}
+    <path d="${d}" fill="none" stroke="#338ced" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>
+    <line class="xh" x1="0" x2="0" y1="0" y2="${H}" stroke="#9c9c9c" stroke-width="1" vector-effect="non-scaling-stroke" style="display:none"/>
+    </svg><div class="tip"></div><div class="note">equity, last ${hrs >= 1 ? num(hrs, 1) + " h" : Math.round(hrs * 60) + " min"} &middot; low ${usd(Math.min(...ys))} &middot; high ${usd(Math.max(...ys))} &middot; <span style="color:#9c9c9c">- - start ${usd(b.balance, 0)}</span>${showFloor ? ` &middot; <span class="neg">- - floor ${usd(b.floor, 0)}</span>` : ` &middot; floor ${usd(b.floor, 0)} (off-scale)`}</div></div>`;
+}
+function hookSparks(state) {
+  document.querySelectorAll(".spark").forEach(el => {
+    const b = state.bots.find(x => x.name === el.dataset.bot); if (!b) return;
+    const pts = b.spark, svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = el.querySelector(".xh");
+    const t0 = pts[0][0], t1 = pts[pts.length-1][0];
+    el.onmousemove = e => {
+      const r = svg.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+      const t = t0 + f * (t1 - t0); let k = 0, best = Infinity;
+      pts.forEach((p, i) => { const dd = Math.abs(p[0] - t); if (dd < best) { best = dd; k = i; } });
+      const xv = 6 + (588) * (pts[k][0] - t0) / Math.max(1, t1 - t0);
+      xh.setAttribute("x1", xv); xh.setAttribute("x2", xv); xh.style.display = "";
+      tip.style.display = "block"; tip.textContent = new Date(pts[k][0]).toISOString().slice(5, 16).replace("T", " ") + " UTC  " + usd(pts[k][1]);
+      tip.style.left = Math.min(r.width - tip.offsetWidth, Math.max(0, e.clientX - r.left + 10)) + "px";
+    };
+    el.onmouseleave = () => { tip.style.display = "none"; xh.style.display = "none"; };
+  });
+}
+function stat(l, v, s="", c="") { return `<div class="stat"><div class="l">${l}</div><div class="v ${c}">${v}</div>${s ? `<div class="s">${s}</div>` : ""}</div>`; }
+function table(cols, rows, empty) {
+  if (!rows || !rows.length) return `<div class="empty">${empty}</div>`;
+  return `<div class="tw"><table><thead><tr>${cols.map(c => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+const td = (v, c="") => `<td class="${c}">${v}</td>`;
+
+function card(b, nowMs) {
+  const badges = [];
+  if (b.halted) badges.push('<span class="badge b-halt">HALTED</span>');
+  badges.push(b.running ? '<span class="badge b-run">RUNNING</span>' : '<span class="badge b-down">NOT RUNNING</span>');
+  if (b.paused) badges.push('<span class="badge b-pause">PAUSED</span>');
+  const rk = b.risk || {};
+  const settings = [`strategy <b>${esc(b.strategy)}</b>${b.both_sides ? " (long+short)" : ""}`,
+    rk.balance!=null ? `account ${usd(rk.balance, 0)}` : "", rk.risk_pct!=null ? `risk ${num(rk.risk_pct, 2)}% = ${usd(rk.risk_usd, 0)}/trade` : "",
+    rk.dd_pct!=null ? `max DD ${num(rk.dd_pct, 1)}% (floor ${usd(rk.floor, 0)})` : "",
+    rk.cluster_cap!=null ? `max open ${rk.cluster_cap ? rk.cluster_cap : "no cap"}` : "",
+    rk.daily_stop_pct ? `daily stop ${rk.daily_stop_pct}%` : "",
+    b.recycle ? `recycles: claim at +${usd(b.claim_at, 0)}, account fee ${usd(b.fee, 0)}` : "no recycling"].filter(Boolean).join(" &middot; ");
+  const ctl = SNAP ? "" : `<div class="ctl">${b.paused
+      ? `<button class="resume" data-bot="${esc(b.name)}" data-act="resume">Resume entries</button>`
+      : `<button class="pause" data-bot="${esc(b.name)}" data-act="pause">Pause entries</button>`}</div>`;
+  let h = `<div class="card"><h2>${esc(b.name)} ${badges.join(" ")}${ctl}</h2><div class="sub">${settings}<br><span class="mut">${esc(b.db)}${b.pids && b.pids.length ? " &middot; pid " + b.pids.join(",") : ""}${b.last_update_utc ? " &middot; last equity row " + esc(b.last_update_utc) + " UTC (" + b.last_update_age_s + "s ago)" : ""}</span></div>`;
+  if (b.paused) h += `<div class="banner pause">PAUSED: no new entries (signals are logged as blocked). Open trades are still managed to their stop / target / time exit.</div>`;
+  if (b.halted) h += `<div class="banner halt">HALTED: ${esc(b.halted)}${b.recycle ? " &mdash; the supervisor recycles this account (ledger buy) within a minute." : ""}</div>`;
+  if (b.error) h += `<div class="banner err">${esc(b.error)}</div>`;
+  if (b.equity == null) return h + "</div>";
+  const fr = b.room_frac ?? 0, barc = fr > 0.5 ? "var(--good)" : fr > 0.25 ? "var(--warn)" : "var(--crit)";
+  const wr = b.win_pct==null ? "-" : num(b.win_pct, 0) + "%";
+  h += `<div class="stats">
+    ${stat("Equity", usd(b.equity), `start ${usd(b.balance, 0)}`)}
+    ${stat("Open P&L", sgn(b.upnl), (b.open||[]).length + " open &middot; " + esc(b.upnl_src), cls(b.upnl))}
+    <div class="stat"><div class="l">Room to floor</div><div class="v">${usd(b.room)}</div><div class="bar" title="${num(fr*100,0)}% of the drawdown allowance left"><i style="width:${(fr*100).toFixed(1)}%;background:${barc}"></i></div></div>
+    ${stat("Realized", sgn(b.realized), "this account", cls(b.realized))}
+    ${stat("Today (UTC)", sgn(b.today), `realized ${sgn(b.today_realized)} &middot; ${b.today_trades} closed`, cls(b.today))}
+    ${stat("Trades", b.trades, `${b.wins} wins &middot; ${wr}`)}
+    ${stat("Avg R", r2(b.avg_r), `sum ${r2(b.sum_r)}`, cls(b.avg_r))}
+  </div>${spark(b)}`;
+  h += `<h3>Open positions</h3>` + table(["symbol","side","qty","entry","mark","stop","target","P&L","opened (UTC)","held / max"],
+    (b.open||[]).map(t => [td(esc(t.symbol)), td(t.side_txt, t.side>0?"pos":"neg"), td(num(t.qty, 4)), td(px(t.entry)), td(px(t.mark)), td(px(t.stop)), td(px(t.target)),
+      td(t.upnl==null ? "-" : sgn(t.upnl) + (t.r_now!=null ? " (" + r2(t.r_now) + ")" : ""), cls(t.upnl)), td(hm(t.opened_utc)),
+      td(`${num(t.held_min,0)} / ${t.max_minutes} min`, t.held_min > 0.9*t.max_minutes ? "neg" : "")]), "no open positions");
+  h += `<h3>Last 10 signals</h3>` + table(["time (UTC)","symbol","side","entry~","stop","status / note"],
+    (b.signals||[]).map(s => [td(hm(s.time_utc)), td(esc(s.symbol)), td(s.side_txt, s.side>0?"pos":"neg"), td(px(s.est_entry)), td(px(s.stop)),
+      td(s.status === "taken" ? '<span class="pos">taken</span>' : `<span class="${/paused/.test(s.note||"") ? "neg" : "mut"}">${esc(s.status)}: ${esc(s.note)}</span>`, "wrap")]), "no signals yet");
+  h += `<h3>Last 10 closed trades</h3>` + table(["closed (UTC)","symbol","side","entry","exit","reason","P&L","R"],
+    (b.closed||[]).map(t => [td(hm(t.time_utc)), td(esc(t.symbol)), td(t.side_txt, t.side>0?"pos":"neg"), td(px(t.entry)), td(px(t.exit)), td(esc(t.exit_reason)),
+      td(sgn(t.pnl), cls(t.pnl)), td(r2(t.r), cls(t.r))]), "no closed trades yet");
+  if (b.last_event) h += `<details><summary>last engine event</summary><div class="note">${esc(b.last_event.time_utc)} [${esc(b.last_event.kind)}] ${esc(b.last_event.msg)}</div></details>`;
+  return h + "</div>";
+}
+
+function render(s) {
+  $("h-time").textContent = s.now_utc;
+  $("h-sup").innerHTML = s.supervisor.running ? '<span class="pos">running</span>' : '<span class="neg">NOT running</span>';
+  $("h-cp").textContent = s.supervisor.last_checkpoint || "-";
+  const p = s.prices || {}, sy = p.symbols || {};
+  $("h-px").innerHTML = Object.keys(sy).map(k => `${k.replace("-PERP","")} <b>${num(sy[k].mark, 2)}</b>${sy[k].chg_pct!=null ? ` <span class="${cls(sy[k].chg_pct)}">${sy[k].chg_pct>0?"+":""}${num(sy[k].chg_pct,2)}%</span>` : ""}`).join(" &nbsp; ")
+    + (p.error ? ` <span class="neg" title="${esc(p.error)}">(price feed error${p.age_s!=null ? ", " + Math.round(p.age_s) + "s old" : ""})</span>` : "");
+  $("bots").innerHTML = s.bots.map(b => card(b, s.now_ms)).join("");
+  const L = s.ledger || {totals:{}, rows:[]};
+  let lh = table(["bot","claims","account purchases","realized (current acct)","NET"],
+    Object.entries(L.totals).map(([k, t]) => [td(esc(k)), td(`${t.n_claims} &middot; ${sgn(t.claims)}`, cls(t.claims)),
+      td(`${t.n_buys} &middot; ${sgn(t.buys)}`, cls(t.buys)), td(sgn(t.realized), cls(t.realized)), td(`<b>${sgn(t.net)}</b>`, cls(t.net))]), "no bots");
+  lh += `<h3>Last 20 ledger rows</h3>` + table(["time (UTC)","bot","event","amount","note"],
+    (L.rows||[]).map(r => [td(esc(r.time_utc)), td(esc(r.bot)), td(esc(r.event), r.event==="claim"?"pos":"neg"), td(sgn(parseFloat(r.amount_usd)), cls(parseFloat(r.amount_usd))), td(esc(r.note), "wrap")]),
+    "no claims or account purchases yet (state/ledger.csv)");
+  $("ledger").innerHTML = lh;
+  $("log").textContent = (s.log||[]).join("\n") || "(empty)";
+  $("tickets").textContent = (s.tickets||[]).join("\n") || "(no signal tickets yet)";
+  hookSparks(s);
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    render(await r.json());
+    $("h-upd").innerHTML = '<span class="mut">updated ' + new Date().toLocaleTimeString() + "</span>";
+  } catch (e) { $("h-upd").innerHTML = '<span class="neg">dashboard server unreachable: ' + esc(e.message) + "</span>"; }
+}
+document.addEventListener("click", async e => {
+  const btn = e.target.closest("button[data-act]"); if (!btn) return;
+  const bot = btn.dataset.bot, act = btn.dataset.act;
+  const msg = act === "pause"
+    ? `Pause ${bot}?\n\nIt will take NO NEW ENTRIES (signals are logged as blocked).\nOpen trades are still managed to their stop / target / time exit.`
+    : `Resume ${bot}?\n\nIt will take new entries again from the next signal.`;
+  if (!confirm(msg)) return;
+  btn.disabled = true;
+  try {
+    const r = await fetch("/api/control", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({bot, action: act})});
+    const j = await r.json(); if (!r.ok) alert("Failed: " + (j.error || r.status));
+  } catch (err) { alert("Failed: " + err.message); }
+  poll();
+});
+if (SNAP) {
+  $("snapnote").innerHTML = `<div class="snap">Static snapshot written by the supervisor at ${esc(SNAP.now_utc)}. It does not update; for the live view with pause/resume open http://localhost:8050 while run_bots.bat is running.</div>`;
+  render(SNAP);
+} else { poll(); setInterval(poll, 5000); }
+</script></body></html>
