@@ -321,6 +321,31 @@ def lead_lag(closes: dict[str, pd.Series], leader: str, followers: list[str], la
     return out
 
 
+def session_vr(markets=None, out=DATA / "market_session_vr_proxy.csv") -> pd.DataFrame:
+    """Variance ratio of whole NY sessions (sum of 5m returns in the session) vs 5m variance, per
+    proxy market and half-year: > 1 = moves persist through the session, < 1 = they revert."""
+    from . import research_common as RC
+    rows = []
+    for mk in markets or PROXY:
+        d = RC.get(mk)
+        for lab, dd in (("2025", d[d.index < RC.IS_END]), ("2026H1", d[d.index >= RC.IS_END])):
+            b = bins(dd, 5)
+            rec = {"market": mk, "period": lab}
+            for sess in ("asia", "london", "us"):
+                x = b[b.sess == sess]
+                t = x.index.tz_convert(NY)
+                day = (t + pd.Timedelta("6h")).normalize() if sess == "asia" else t.normalize()
+                g = x["r"].groupby(day)
+                tot, cnt = g.sum(), g.count()
+                full = cnt >= cnt.median() * 0.9
+                rec[sess] = round(float(tot[full].var() / (x["r"].var() * cnt[full].mean())), 2)
+            rec["days"] = int(full.sum())
+            rows.append(rec)
+    df = pd.DataFrame(rows)
+    df.to_csv(out, index=False)
+    return df
+
+
 def score(row: dict) -> tuple[float, str]:
     """Best |gross edge| / cost among: sign-follow at each horizon (|t|>=2) and big-move
     continuation/reversal (15m/60m bins, 60/240m forward, |t|>=2). >1 means the raw effect is
@@ -381,6 +406,8 @@ def run(vest_only=False, proxy_only=False):
     prof = prof[lead + [c for c in prof.columns if c not in lead]]
     tag = "_vest" if vest_only else "_proxy" if proxy_only else ""
     prof.to_csv(DATA / f"market_profile{tag}.csv", index=False)
+    if not vest_only:
+        session_vr()
     pd.DataFrame(sess).to_csv(DATA / f"market_sessions{tag}.csv", index=False)
     pd.DataFrame(hourly).pivot_table(index="hour_utc", columns="market", values="rng15_bp").round(1).to_csv(
         DATA / f"market_hourly{tag}.csv")

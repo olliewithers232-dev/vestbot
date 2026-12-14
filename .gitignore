@@ -20,3 +20,4 @@ data/okx_*.log
 state/supervisor.log
 data/vest_exchange_info.json
 state/supervisor.out
+state/heartbeat.json
