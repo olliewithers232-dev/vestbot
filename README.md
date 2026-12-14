@@ -35,6 +35,9 @@ chmod +x vest
 | `vestbot/cli.py`, `./vest` | command line |
 | `vestbot/dashboard.py` | supervision dashboard (http://localhost:8050): bots, positions, signals, ledger, pause/resume |
 | `scripts/supervisor.py` | keeps the bots alive, recycles accounts, checkpoints to git, serves the dashboard |
+| `vestbot/scanner.py` | live setup scanner for all 58 markets → `data/setup_journal.csv` with forward returns (see brain/market_study.md) |
+| `vestbot/market_study.py` | market behaviour map (ranges, costs, autocorrelation, big moves, sessions, correlations) |
+| `scripts/sync_all_vest.py` | rate-limited 1m history sync for every Vest market into `data/vest/` |
 | `tests/` | offline tests (`python -m pytest -q tests`, or `python tests/test_paper.py`) |
 
 ## Commands
@@ -111,6 +114,16 @@ databases read-only. Its Pause/Resume buttons write `state/control.json`: a paus
 entries but keeps managing open positions. Every checkpoint also writes a static copy to
 `state/dashboard.html`. See `RUN_ON_PC.md`.
 
+**scanner**: watches every Vest market over one websocket and journals candidate setups (extreme
+5m/30m/60m/4h candles, prior-day high/low breaks and reclaims, opening-range breaks, opening gaps) with
+their +15m/+60m/+4h/+24h outcomes, net of an approximate cost. It places no trades.
+```
+python scripts/sync_all_vest.py          # once (or daily): fresh 1m caches, ~25 min at 100 req/min
+python -m vestbot.scanner                # forever; --minutes N to test; log data/scanner.log
+python -m vestbot.scanner --summary      # per-type forward-return summary of the journal
+python -m vestbot.scanner --replay       # same detectors over the cached history (data/setup_journal_replay.csv)
+```
+
 ## How the paper engine works
 - **Feed**: one websocket subscribes to `<SYM>@kline_1m` and `<SYM>@depth`. It sends a PING every
   15 s and reconnects with exponential backoff, also after 60 s with no messages. Vest repeats the
@@ -162,4 +175,6 @@ entries but keeps managing open positions. Every checkpoint also writes a static
 ## Rate limits
 The REST budget is about 200 requests a minute, shared. The client spaces calls 0.32 s apart.
 Warm-up costs about 9 requests per symbol (3 days), and the engine then makes a few calendar calls
-every 10 minutes. Live data comes over a single websocket.
+every 10 minutes. Live data comes over a single websocket. The scanner uses about 60 REST requests at
+start-up (one per market when the caches are fresh) and then only gap backfills, at most 60 a minute;
+`scripts/sync_all_vest.py` runs at 100 a minute by default (`--rpm`).

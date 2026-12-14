@@ -14,7 +14,23 @@ from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd
-from numba import njit
+
+
+def njit(*_a, **_k):
+    """Lazy numba: compile on first call, so processes that only need Costs/CLASS_COSTS (the live
+    paper bots) never load numba (~50 MB RAM each)."""
+    def deco(fn):
+        cache = {}
+
+        def wrapper(*args):
+            f = cache.get("f")
+            if f is None:
+                from numba import njit as _nj
+                f = cache["f"] = _nj(cache=True)(fn)
+            return f(*args)
+        wrapper.__wrapped__ = fn
+        return wrapper
+    return deco
 
 
 @dataclass

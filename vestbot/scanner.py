@@ -368,7 +368,7 @@ class Journal:
         self.pending[sym] = keep
 
     def save(self):
-        if not self.dirty:
+        if not self.dirty and self.path.exists():
             return
         df = pd.DataFrame(self.rows, columns=COLS)
         tmp = self.path.with_suffix(".tmp")
@@ -409,9 +409,9 @@ def history(sym: str, days: float, echo=print) -> pd.DataFrame:
         start = now - int(min(days, 7) * 86_400_000)  # no cache: 7 days is enough for the typicals
         last = start
     rows = []
-    end = None
+    end = now
     for _ in range(200):  # page back from now until we reach the cache (or start)
-        d = _rest("/v2/klines/history", symbol=sym, interval="1m", **({"endTime": end} if end else {}))["data"]
+        d = _rest("/v2/klines/history", symbol=sym, interval="1m", endTime=end)["data"]
         if not d:
             break
         rows += d

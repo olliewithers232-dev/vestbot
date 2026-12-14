@@ -207,7 +207,8 @@ def profile(df: pd.DataFrame, name: str, source: str, sym: str, mc: pd.DataFrame
     hourly = [{"market": name, "source": source, "hour_utc": h, "rng15_bp": round(float(g["rng"].median()), 2)}
               for h, g in b15.groupby(b15.index.hour)]
     hr = pd.DataFrame(hourly).set_index("hour_utc")["rng15_bp"]
-    row["peak_hour_utc"] = int(hr.idxmax()); row["peak/quiet_rng"] = round(float(hr.max() / max(hr.min(), 1e-9)), 1)
+    row["peak_hour_utc"] = int(hr.idxmax())
+    row["peak/median_hour_rng"] = round(float(hr.max() / max(hr.median(), 1e-9)), 1)
     # behaviour after large moves
     big = []
     for H in (5, 15, 60):

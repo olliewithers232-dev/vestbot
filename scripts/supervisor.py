@@ -27,10 +27,8 @@ STATE = ROOT / "state"
 LEDGER = STATE / "ledger.csv"
 SYMS = ["BTC-PERP", "ETH-PERP"]  # main markets only (user, 2026-12-14); BTC+ETH edge > with SOL
 BOTS = [
-    {"name": "standard_5k", "db": "data/paper_5k.db", "recycle": False,
-     "args": ["--strategy", "cascade_fast", "--risk", "0.5"]},
-    {"name": "aggr_long", "db": "data/paper_aggr_long.db", "recycle": True,
-     "args": ["--strategy", "cascade_aggr", "--risk", "3", "--cluster-cap", "0"]},
+    # retired 2026-12-14 to save RAM: standard_5k (same signal as recycle_best) and aggr_long (loses once
+    # overlapping positions are modelled, F18). Restore from git history if wanted.
     # BTC+ETH, one position at a time, $100 risk (2%), claim at +$150: dev +$3.40/day, holdout +$6.79/day,
     # few account rebuys (looks like normal trading). Per-trade edge BTC+ETH: dev +0.145R, holdout +0.109R.
     {"name": "recycle_best", "db": "data/paper_recycle_best.db", "recycle": True, "claim_at": 150.0,
