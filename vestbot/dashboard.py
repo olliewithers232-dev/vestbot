@@ -161,7 +161,7 @@ def bot_state(bot: dict, now_ms: int, marks: dict, paused_dbs: set, running_pids
         out["error"] = "no database yet (bot never started)"
         return out
     try:
-        c = sqlite3.connect(f"file:{p.as_posix()}?mode=ro", uri=True, timeout=3)
+        c = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)  # file:///C:/... on Windows
     except sqlite3.Error as e:
         out["error"] = f"db open failed: {e}"
         return out
@@ -247,7 +247,7 @@ def ledger_state(bots: list[dict]) -> dict:
     rows, totals = [], {}
     if LEDGER.exists():
         try:
-            with open(LEDGER, newline="") as f:
+            with open(LEDGER, newline="", encoding="utf-8", errors="replace") as f:
                 rows = list(csv.DictReader(f))
         except OSError:
             rows = []
@@ -296,27 +296,41 @@ def supervisor_state() -> dict:
 
 
 def build_state() -> dict:
-    S = sup()
+    """Every section is guarded: one failing part (e.g. a Windows path or encoding issue) shows up
+    as an error string in `errors` instead of blanking the whole page."""
+    errors = {}
+
+    def safe(name, fn, default):
+        try:
+            return fn()
+        except Exception as e:  # noqa: BLE001
+            errors[name] = f"{type(e).__name__}: {e}"
+            return default
+
     now_ms = int(time.time() * 1000)
-    px = prices()
-    ctl = read_control()
+    S = safe("supervisor_import", sup, None)
+    px = safe("prices", prices, {"symbols": {}})
+    ctl = safe("control", read_control, {})
     paused = {_norm(p) for p in ctl.get("paused", []) if isinstance(p, str)}
     bots = []
-    for b in S.BOTS:
+    for b in (S.BOTS if S else []):
         try:
             pids = S.pids(b["db"])
-        except Exception:
+        except Exception as e:  # noqa: BLE001
             pids = []
+            errors[f"pids:{b['name']}"] = f"{type(e).__name__}: {e}"
         try:
-            bots.append(bot_state(b, now_ms, px["symbols"], paused, pids))
+            bots.append(bot_state(b, now_ms, px.get("symbols", {}), paused, pids))
         except Exception as e:  # one broken bot must not break the page
             bots.append({"name": b["name"], "db": b["db"], "error": f"{type(e).__name__}: {e}",
                          "running": bool(pids), "pids": pids, "paused": _norm(b["db"]) in paused, "args": b.get("args", [])})
-    return {"now_ms": now_ms, "now_utc": _utc(now_ms) + " UTC", "supervisor": supervisor_state(),
-            "prices": px, "bots": bots, "ledger": ledger_state(bots),
-            "log": _tail(SUP_LOG, 30), "tickets": _tail(SIGNALS_LOG, 15),
+    return {"now_ms": now_ms, "now_utc": _utc(now_ms) + " UTC",
+            "supervisor": safe("supervisor", supervisor_state, {"running": False, "pids": [], "last_checkpoint": None}),
+            "prices": px, "bots": bots, "ledger": safe("ledger", lambda: ledger_state(bots), {"totals": {}, "rows": []}),
+            "log": safe("log", lambda: _tail(SUP_LOG, 30), []), "tickets": safe("tickets", lambda: _tail(SIGNALS_LOG, 15), []),
             "control": {"paused": sorted(paused), "updated_utc": ctl.get("updated_utc"),
-                        "history": (ctl.get("history") or [])[-5:]}}
+                        "history": (ctl.get("history") or [])[-5:]},
+            "errors": errors}
 
 
 # ---------------------------------------------------------------- page
@@ -503,13 +517,27 @@ function render(s) {
   hookSparks(s);
 }
 
+function banner(msg) {
+  let b = document.getElementById("errbanner");
+  if (!b) { b = document.createElement("div"); b.id = "errbanner";
+    b.style.cssText = "background:#5a1d1d;color:#fff;padding:10px 16px;margin:10px 16px;border-radius:8px;font:13px monospace;white-space:pre-wrap";
+    document.body.insertBefore(b, document.body.children[1] || null); }
+  b.style.display = msg ? "block" : "none"; b.textContent = msg || "";
+}
 async function poll() {
   try {
     const r = await fetch("/api/state", {cache: "no-store"});
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    render(await r.json());
+    const txt = await r.text();
+    if (!r.ok) throw new Error("HTTP " + r.status + " " + txt.slice(0, 400));
+    const s = JSON.parse(txt);
+    const errs = Object.entries(s.errors || {}).map(([k, v]) => k + ": " + v);
+    (s.bots || []).forEach(b => { if (b.error) errs.push(b.name + ": " + b.error); });
+    banner(errs.length ? "Problems (send this to Claude):\n" + errs.join("\n") : "");
+    try { render(s); } catch (re) { banner("Page render error (send this to Claude): " + re.message); throw re; }
     $("h-upd").innerHTML = '<span class="mut">updated ' + new Date().toLocaleTimeString() + "</span>";
-  } catch (e) { $("h-upd").innerHTML = '<span class="neg">dashboard server unreachable: ' + esc(e.message) + "</span>"; }
+  } catch (e) { $("h-upd").innerHTML = '<span class="neg">error</span>';
+    if (!document.getElementById("errbanner") || document.getElementById("errbanner").style.display === "none")
+      banner("Dashboard error (send this to Claude): " + e.message); }
 }
 document.addEventListener("click", async e => {
   const btn = e.target.closest("button[data-act]"); if (!btn) return;

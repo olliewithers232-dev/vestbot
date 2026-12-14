@@ -73,7 +73,7 @@ def pids(db: str) -> list[int]:
 
 
 def start(bot):
-    logf = open(ROOT / (bot["db"].replace(".db", ".log")), "a")
+    logf = open(ROOT / (bot["db"].replace(".db", ".log")), "a", encoding="utf-8")
     cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *bot.get("syms", SYMS), *COMMON, *bot["args"],
            "--db", bot["db"]]
     kw = {"creationflags": 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
@@ -96,7 +96,7 @@ def db_state(db: str) -> dict | None:
     if not p.exists():
         return None
     try:
-        c = sqlite3.connect(f"file:{p}?mode=ro", uri=True, timeout=5)
+        c = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)  # valid on Windows too
         c.row_factory = sqlite3.Row
         realized = c.execute("SELECT COALESCE(SUM(pnl),0) s FROM trades WHERE status='closed'").fetchone()["s"]
         n_open = c.execute("SELECT COUNT(*) n FROM trades WHERE status='open'").fetchone()["n"]
@@ -115,7 +115,7 @@ def db_state(db: str) -> dict | None:
 
 def ledger(bot, event, amount, note=""):
     new = not LEDGER.exists()
-    with open(LEDGER, "a", newline="") as f:
+    with open(LEDGER, "a", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         if new:
             w.writerow(["time_utc", "bot", "event", "amount_usd", "note"])
@@ -160,7 +160,7 @@ def checkpoint():
     lines = [f"# Paper status {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}", ""]
     totals = {}
     if LEDGER.exists():
-        for row in csv.DictReader(open(LEDGER)):
+        for row in csv.DictReader(open(LEDGER, encoding="utf-8", errors="replace")):
             t = totals.setdefault(row["bot"], {"claims": 0.0, "buys": 0.0, "n_claims": 0, "n_buys": 0})
             if row["event"] == "claim":
                 t["claims"] += float(row["amount_usd"]); t["n_claims"] += 1
