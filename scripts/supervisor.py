@@ -186,6 +186,7 @@ def checkpoint():
         log("checkpoint written (git not available, no commit)")
         return
     subprocess.run(["git", "add", "-A", "state", "brain", "vestbot", "scripts", "tests", "README.md"], cwd=ROOT)
+    subprocess.run(["git", "add", "data/setup_journal.csv"], cwd=ROOT, capture_output=True)
     r = subprocess.run(["git", "commit", "-qm", f"checkpoint {time.strftime('%Y-%m-%d %H:%M UTC', time.gmtime())}"],
                        cwd=ROOT, capture_output=True, text=True)
     log("checkpoint committed" if r.returncode == 0 else "checkpoint: nothing new")
@@ -273,6 +274,35 @@ def watchdog(bot):
 _started: dict = {}
 
 
+SCANNER_LOG = ROOT / "data" / "scanner.log"
+
+
+def scanner_enabled() -> bool:
+    """Live setup scanner (all 58 Vest markets -> data/setup_journal.csv). ~200 MB RAM, so opt-in:
+    set VESTBOT_SCANNER=1 (run_bots.bat has a commented line for it)."""
+    import os
+    return os.environ.get("VESTBOT_SCANNER", "0") == "1"
+
+
+def scanner_pids() -> list[int]:
+    import psutil
+    out = []
+    for p in psutil.process_iter(["pid", "cmdline"]):
+        cl = p.info.get("cmdline") or []
+        if "vestbot.scanner" in cl and "--replay" not in cl:
+            out.append(p.info["pid"])
+    return out
+
+
+def keep_scanner():
+    if scanner_enabled() and not scanner_pids():
+        logf = open(SCANNER_LOG, "a", encoding="utf-8")
+        kw = {"creationflags": 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
+        subprocess.Popen([sys.executable, "-m", "vestbot.scanner"], cwd=ROOT, stdout=logf,
+                         stderr=subprocess.STDOUT, **kw)
+        log("started live setup scanner (all Vest markets -> data/setup_journal.csv)")
+
+
 def heartbeat():
     try:
         (STATE / "heartbeat.json").write_text(json.dumps({"ts": time.time(), "utc": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())}))
@@ -308,6 +338,10 @@ def main():
                     watchdog(bot)
                 except Exception as e:  # noqa: BLE001 - the watchdog must never kill the supervisor
                     log(f"watchdog error for {bot['name']}: {e}")
+        try:
+            keep_scanner()
+        except Exception as e:  # noqa: BLE001
+            log(f"scanner start error: {e}")
         heartbeat()
         if time.time() - last_cp >= CHECKPOINT_EVERY:
             checkpoint()
