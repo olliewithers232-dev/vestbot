@@ -2,3 +2,5 @@
 2026-12-14 14:18:14 UTC checkpoint committed
 2026-12-14 14:21:47 UTC checkpoint committed
 2026-12-14 14:21:49 UTC pushed to GitHub
+2026-12-14 14:24:08 UTC recycle_best not running -> restart
+2026-12-14 14:24:08 UTC started recycle_best: /usr/local/bin/python3 -m vestbot.cli paper start --symbols BTC-PERP ETH-PERP SOL-PERP --strategy cascade_fast --risk 3.6 --cluster-cap 1 --balance 5000 --dd 4 --daily-stop 0 --db data/paper_recycle_best.db

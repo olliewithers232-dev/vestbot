@@ -28,8 +28,9 @@ BOTS = [
      "args": ["--strategy", "cascade_fast", "--risk", "0.5"]},
     {"name": "aggr_long", "db": "data/paper_aggr_long.db", "recycle": True,
      "args": ["--strategy", "cascade_aggr", "--risk", "3", "--cluster-cap", "0"]},
-    {"name": "aggr_both", "db": "data/paper_aggr_both.db", "recycle": True,
-     "args": ["--strategy", "cascade_aggr", "--both-sides", "--risk", "3", "--cluster-cap", "0"]},
+    # best money-management setting (data/results_money_mgmt.csv): dev +$5.86/day, holdout +$5.96/day
+    {"name": "recycle_best", "db": "data/paper_recycle_best.db", "recycle": True, "claim_at": 250.0,
+     "args": ["--strategy", "cascade_fast", "--risk", "3.6", "--cluster-cap", "1"]},
 ]
 COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
 FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
@@ -162,7 +163,7 @@ def main():
                     ledger(bot, "buy", -FEE, f"breach: {s['halted']}")
                     recycle(bot, "breach")
                     continue
-                if s["realized"] >= CLAIM_AT and s["open"] == 0:
+                if s["realized"] >= bot.get("claim_at", CLAIM_AT) and s["open"] == 0:
                     ledger(bot, "claim", SPLIT * s["realized"], f"realized {s['realized']:.2f} on {s['closed']} trades")
                     recycle(bot, "claim")
                     continue
