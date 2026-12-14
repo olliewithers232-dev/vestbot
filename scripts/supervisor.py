@@ -78,6 +78,7 @@ def start(bot):
            "--db", bot["db"]]
     kw = {"creationflags": 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
     subprocess.Popen(cmd, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT, **kw)
+    _started[bot["name"]] = time.time()
     log(f"started {bot['name']}: {' '.join(cmd)}")
 
 
@@ -204,9 +205,81 @@ def already_running() -> int | None:
     me = os.getpid()
     for p in psutil.process_iter(["pid", "cmdline"]):
         cl = p.info.get("cmdline") or []
-        if p.info["pid"] != me and any(str(a).replace("\\", "/").endswith("scripts/supervisor.py") for a in cl):
+        exe = (cl[0] if cl else "").replace("\\", "/").lower().rsplit("/", 1)[-1]
+        if (p.info["pid"] != me and exe.startswith("python")
+                and any(str(a).replace("\\", "/").endswith("scripts/supervisor.py") for a in cl[1:3])):
             return p.info["pid"]
     return None
+
+
+ALERTS = STATE / "alerts.log"
+_last_alert: dict = {}
+STALE_S = 300  # a running bot must write an equity row at least every 5 minutes
+
+
+def alert(key: str, msg: str, every_s: int = 1800):
+    """Write a de-duplicated alert to state/alerts.log (shown on the dashboard) and the console;
+    also to Telegram if TELEGRAM_BOT_TOKEN/TELEGRAM_CHAT_ID are set."""
+    now = time.time()
+    if now - _last_alert.get(key, 0) < every_s:
+        return
+    _last_alert[key] = now
+    line = f"{time.strftime('%Y-%m-%d %H:%M:%S UTC', time.gmtime())} ALERT {msg}"
+    log(line.split(" ALERT ", 1)[1] and f"ALERT {msg}")
+    try:
+        with open(ALERTS, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+    except OSError:
+        pass
+    try:
+        import os
+        import requests
+        tok, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+        if tok and chat:
+            requests.post(f"https://api.telegram.org/bot{tok}/sendMessage",
+                          json={"chat_id": chat, "text": f"vestbot: {msg}"}, timeout=10)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def watchdog(bot):
+    """Deeper health checks than 'is the process alive'."""
+    p = ROOT / bot["db"]
+    if not p.exists() or not pids(bot["db"]):
+        return
+    try:
+        c = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
+        last = c.execute("SELECT MAX(ts_ms) FROM equity").fetchone()[0]
+        h = c.execute("SELECT v FROM meta WHERE k='halted'").fetchone()
+        c.close()
+    except sqlite3.Error:
+        return
+    started = _started.get(bot["name"], 0)
+    if last and time.time() - last / 1000 > STALE_S and time.time() - started > STALE_S:
+        alert(f"stale:{bot['name']}", f"{bot['name']} froze (no update for {int(time.time() - last / 1000)}s) -> restarting it", 600)
+        stop(bot)
+        start(bot)
+    if h and h[0] not in (None, "null") and not bot["recycle"]:
+        alert(f"halt:{bot['name']}", f"{bot['name']} hit its drawdown floor and is HALTED ({h[0]})", 6 * 3600)
+    logf = ROOT / bot["db"].replace(".db", ".log")
+    try:
+        tail = logf.read_bytes()[-20000:].decode("utf-8", "replace").splitlines()
+        cutoff = time.strftime("%Y-%m-%d %H:%M", time.gmtime(time.time() - 600))
+        disc = [ln for ln in tail if "[ws] disconnected" in ln and ln[:16] >= cutoff]
+        if len(disc) >= 5:
+            alert(f"ws:{bot['name']}", f"{bot['name']} price feed dropped {len(disc)} times in 10 min (internet/Vest issue?)", 1800)
+    except OSError:
+        pass
+
+
+_started: dict = {}
+
+
+def heartbeat():
+    try:
+        (STATE / "heartbeat.json").write_text(json.dumps({"ts": time.time(), "utc": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())}))
+    except OSError:
+        pass
 
 
 def main():
@@ -232,6 +305,12 @@ def main():
             if not pids(bot["db"]):
                 log(f"{bot['name']} not running -> restart")
                 start(bot)
+            else:
+                try:
+                    watchdog(bot)
+                except Exception as e:  # noqa: BLE001 - the watchdog must never kill the supervisor
+                    log(f"watchdog error for {bot['name']}: {e}")
+        heartbeat()
         if time.time() - last_cp >= CHECKPOINT_EVERY:
             checkpoint()
             last_cp = time.time()

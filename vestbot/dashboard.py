@@ -324,6 +324,18 @@ def build_state() -> dict:
         except Exception as e:  # one broken bot must not break the page
             bots.append({"name": b["name"], "db": b["db"], "error": f"{type(e).__name__}: {e}",
                          "running": bool(pids), "pids": pids, "paused": _norm(b["db"]) in paused, "args": b.get("args", [])})
+    # watchdog alerts from the last 30 minutes and a stale supervisor heartbeat go into the red banner
+    def recent_alerts():
+        cutoff = time.strftime("%Y-%m-%d %H:%M:%S", time.gmtime(time.time() - 1800))
+        return [ln for ln in _tail(STATE / "alerts.log", 20) if ln[:19] >= cutoff]
+    for i, ln in enumerate(safe("alerts", recent_alerts, [])):
+        errors[f"watchdog {i + 1}"] = ln
+    try:
+        hb = json.loads((STATE / "heartbeat.json").read_text())
+        if time.time() - hb["ts"] > 300:
+            errors["supervisor"] = f"no supervisor heartbeat for {int(time.time() - hb['ts'])}s - is run_bots.bat still running?"
+    except (OSError, ValueError, KeyError):
+        pass
     return {"now_ms": now_ms, "now_utc": _utc(now_ms) + " UTC",
             "supervisor": safe("supervisor", supervisor_state, {"running": False, "pids": [], "last_checkpoint": None}),
             "prices": px, "bots": bots, "ledger": safe("ledger", lambda: ledger_state(bots), {"totals": {}, "rows": []}),
