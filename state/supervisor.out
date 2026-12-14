@@ -6,3 +6,5 @@
 2026-12-14 21:25:44 UTC selloff_idx not running -> restart
 2026-12-14 21:25:44 UTC started selloff_idx: /usr/local/bin/python3 -m vestbot.cli paper start --symbols SPX-USD-PERP NDX-USD-PERP --balance 5000 --dd 4 --daily-stop 0 --strategy selloff --risk 0.5 --cluster-cap 0 --db data/paper_selloff_idx.db
 2026-12-14 21:25:44 UTC started live setup scanner (all Vest markets -> data/setup_journal.csv)
+2026-12-14 21:25:45 UTC checkpoint committed
+2026-12-14 21:25:47 UTC pushed to GitHub
