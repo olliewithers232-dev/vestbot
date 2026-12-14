@@ -12,3 +12,5 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 4. [ ] Forward check every run: compare live paper trades with backtest expectations (avg R, win %, stop
        slippage in bp vs the model, signal frequency). Flag drift.
 5. [ ] Crypto weekend → Monday NQ/ES (FRL 2025): quick dev-data test (low n, low priority).
+
+6. [ ] Weekly: analyse data/setup_journal.csv (live, out-of-sample) per event type × market: avg net forward return at each horizon, n, consistency week to week. Promote only effects that hold on ≥ 4 weeks of live data. Track `extreme_240m` on ETH specifically (F30).
