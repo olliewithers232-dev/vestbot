@@ -23,3 +23,4 @@ state/supervisor.out
 state/heartbeat.json
 data/scanner.log
 data/setup_journal.csv
+state/supervisor.out
