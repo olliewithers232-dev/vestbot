@@ -6,7 +6,7 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 1. [x] (done 2026-12-14: no robust filter, see F26) Funding + open-interest filters for the BTC/ETH cascade signal. Get history from data.binance.vision
        (futures/um/daily/metrics/<SYM>/ for OI, futures/um/monthly/fundingRate/<SYM>/). Hypotheses (lit review):
        cascades with FALLING OI (liquidations) revert more → skip them; skip longs when funding is extreme positive.
-2. [ ] Signal-quality filters from the literature on dev data: candle closes in the top/bottom 20% of its range;
+2. [x] (done 2026-12-14: all rejected, see F27) Signal-quality filters from the literature on dev data: candle closes in the top/bottom 20% of its range;
        "extreme" measured against the same hour-of-day's typical range; earlier time exit (< 24h, Fracassi & Kogan).
 3. [ ] S&P/NQ buy-after-sell-off-day (F24): add to the paper engine as a signal-only alert; track forward.
 4. [ ] Forward check every run: compare live paper trades with backtest expectations (avg R, win %, stop
