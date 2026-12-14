@@ -167,9 +167,9 @@ class SelloffStrategy:
         day = idx_ny.normalize()
         g = df1m.groupby(day)
         rng = (g["h"].max() - g["l"].min())
-        if len(rng) < 16:
+        if len(rng) < 7:
             return []
-        atr = rng.iloc[-15:-1].mean()  # 14 prior days
+        atr = rng.iloc[-15:-1].mean()  # up to 14 prior days (engine keeps ~16 calendar days)
         closes = df1m["c"][(idx_ny.hour == 15) & (idx_ny.minute == 59)]
         if len(closes) < 2:
             return []
