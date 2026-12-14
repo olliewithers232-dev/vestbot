@@ -40,6 +40,9 @@ BOTS = [
     {"name": "selloff_idx", "db": "data/paper_selloff_idx.db", "recycle": False,
      "syms": ["SPX-USD-PERP", "NDX-USD-PERP"],
      "args": ["--strategy", "selloff", "--risk", "0.5", "--cluster-cap", "0"]},
+    # wick-flush (F35): limit buy at the zone bottom after an 8x flush; forward-tracked candidate
+    {"name": "wick_flush", "db": "data/paper_wick.db", "recycle": False, "module": "vestbot.wickbot",
+     "args": ["--balance", "5000", "--risk", "1", "--dd", "4"]},
 ]
 COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
 FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
@@ -64,16 +67,19 @@ def pids(db: str) -> list[int]:
     out = []
     for p in psutil.process_iter(["pid", "cmdline"]):
         cl = p.info.get("cmdline") or []
-        if "paper" in cl and "start" in cl and "--db" in cl and cl[cl.index("--db") + 1].replace("\\", "/") == db:
-            if "vestbot.cli" in " ".join(cl):
+        if "--db" in cl and cl.index("--db") + 1 < len(cl) and cl[cl.index("--db") + 1].replace("\\", "/") == db:
+            if any(str(a).startswith("vestbot.") for a in cl):  # vestbot.cli paper start / vestbot.wickbot
                 out.append(p.info["pid"])
     return out
 
 
 def start(bot):
     logf = open(ROOT / (bot["db"].replace(".db", ".log")), "a", encoding="utf-8")
-    cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *bot.get("syms", SYMS), *COMMON, *bot["args"],
-           "--db", bot["db"]]
+    if bot.get("module"):  # standalone bot module (e.g. vestbot.wickbot)
+        cmd = [sys.executable, "-m", bot["module"], *bot["args"], "--db", bot["db"]]
+    else:
+        cmd = [sys.executable, "-m", "vestbot.cli", "paper", "start", "--symbols", *bot.get("syms", SYMS), *COMMON,
+               *bot["args"], "--db", bot["db"]]
     kw = {"creationflags": 0x00000200} if sys.platform == "win32" else {"start_new_session": True}
     subprocess.Popen(cmd, cwd=ROOT, stdout=logf, stderr=subprocess.STDOUT, **kw)
     _started[bot["name"]] = time.time()
