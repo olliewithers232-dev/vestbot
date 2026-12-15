@@ -108,6 +108,23 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
   - The noise-area NR4/NR7 filter (the paper's Table 5) HURT here; VM 1.5 ≈ VM 1.
   - Not tested properly: Turtle Soup +1 (n=0, age-check bug).
   - Agrees with the agent's replication survey: only the noise-area momentum (F48) survives among published day-trading rules.
+- **F51 (2026-12-15, workshop step 1: what works, combined; vestbot/research_portfolio.py, scripts/recycle_portfolio_sim.py):**
+  - Daily P&L streams, 2025-01-15→2026-11-30, all costs (dev / holdout Sharpe):
+    - cascade_fast BTC+ETH longs: 1.26 / 0.95 (the most robust);
+    - wick 8x limit longs: 1.56 / 0.13 (fading);
+    - noise ETH 24h: 1.14 / −0.44 (Jul–Nov negative; the Dec 1–14 sell-off is what made F48's holdout positive);
+    - noise NDX: 0.20 / 0.45 (also externally replicated);
+    - TOM NDX: 0.57 / 1.45 (tiny n);
+    - smc breaker: 0.51 / 0.16.
+  - Correlations are all ≤ 0.22 (cascade–noiseE 0.22, the rest ≈ 0).
+  - Equal-risk core portfolio (cascade, wick, noiseE, noiseN, tom): Sharpe 2.00 dev / 1.17 holdout. Diversification beats any single stream.
+  - Static-DD economics: sized so the worst historical DD = 75% of the buffer, a $5k account makes only ~$1.0–1.35/day ($500: ~$0.05/day). The DD rule caps per-account income, not the edge.
+  - Recycling the portfolio (30-day block bootstrap, $200 fee, claim at +$100, 95% split, a new account bought at the start of each simulated month):
+    - Unsafe sizing turns positive. ×8: +$300 dev / +$243 hold per slot-month. ×12: +$692 / +$608.
+    - With a stricter $150 floor (intraday excursions): ×8 +$190 / +$96; ×12 +$568 / +$449.
+    - P(month<0) 29–39%; ~5–7 accounts bought and ~5–6 claims per month.
+    - The cascade alone failed this test (F18). Diversification is what makes recycling viable.
+  - RISKS: Vest payout discretion ("program abuse" / "risk-limit exploitation"); intraday breaches beyond the haircut; the edges must persist.
 - **Overall (2026-12-14):** no robust, cost-surviving edge found yet in any sweep variant (1m/5m/15m/1h; swing, Asia, PDH/PDL, OR; market and limit entries; crypto and S&P). The minute-scale tight-stop version is structurally killed by costs on Vest. Most valuable next input: the user's own trade history, to find the filter their discretion adds.
 - Open question for the user: "buys liquidity sweep peaks and rides the candle" might mean riding the MOMENTUM of the sweep candle (breakout), not fading it. With fades ≈ random, the symmetric breakout is ≈ 0 gross too, so that alone wouldn't fix it. The user's real trade log is the most valuable missing input.
 - CAUTION: fading a Vest-only wick back toward the index/CME price could count as "exploiting differences among trading venues" (banned). Strategies must use Vest prices consistently and must not rely on Vest-vs-index gaps.
