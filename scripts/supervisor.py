@@ -50,6 +50,9 @@ BOTS = [
     # wick-flush (F35): limit buy at the zone bottom after an 8x flush; forward-tracked candidate
     {"name": "wick_flush", "db": "data/paper_wick.db", "recycle": False, "module": "vestbot.wickbot",
      "args": ["--balance", "5000", "--risk", "1", "--dd", "4"]},
+    # noise-area momentum (F48; Zarattini et al. 2024 adapted to 24h crypto): BTC/ETH, 0.5x notional
+    {"name": "noise_mom", "db": "data/paper_noise.db", "recycle": False, "module": "vestbot.noisebot",
+     "args": ["--balance", "5000", "--lev", "0.5", "--dd", "4"]},
 ]
 COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
 FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
