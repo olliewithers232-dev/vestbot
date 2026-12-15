@@ -22,3 +22,6 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 11. [x] (F45: rejected, negative dev and holdout) Intraday momentum on SPX/NDX: first half hour predicts the last half hour (Gao et al. 2018).
 12. [x] (F46/F47: no edge, gross or net; novel filters SMT/stack/flip-flow no help) Smart money concepts, full family + novel variants.
 13. [ ] Optional: forward-track BTC 60m SMC breaker entry (F46, weak) — needs a limit-order live implementation; only if the user wants it.
+14. [x] (F49) SMC round 2: 1,795 configs, 0 prevail; the 1h breaker+bias family is consistently slightly positive (weak).
+15. [x] (F50) Pro strategies round 2: IB, 80% rule, 80-20, pinball, ID/NR4, turtle soup, Baltussen — none survive.
+16. [ ] If the user wants: paper bot for the 1h breaker+bias SMC (BTC/ETH, limit at the breaker, stop at the sweep extreme, 3R).

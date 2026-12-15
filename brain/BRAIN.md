@@ -89,6 +89,25 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
     - The live implementation (vestbot/noisebot.py) reproduces the backtest bands/VWAP exactly on Vest data. Paper bot `noise_mom` started 2026-12-15 20:40 UTC: BTC+ETH, $2,500 notional each (0.5x), 4% floor. Judge on forward data; ETH is the evidence-backed leg, BTC is tracked for comparison.
     - Economics at Sharpe ~1: the daily σ at 1x is ~2.4% of notional (ETH), so the 4% DD buffer limits size to ~0.5–0.8x → ≈ $4–8/day per $5k account at the dev mean. Big regime-dependent upside on trend days.
   - **(2) Zarattini & Aziz 2023 VWAP trend (long above VWAP, short below):** gross ≈ +2 to +4bp/day, but 33 flips/day (1m) or 16/day (5m) cost 20–46bp/day → dead on Vest costs.
+- **F49 (2026-12-15, SMC round 2, research_smc2.py, 1,795 pre-registered configs, ~3,100 SMC trials in total with F46):**
+  - Families: (A) 15m/1h/4h limit entries; (B) market entry after the CHoCH; (D) "trapped SMC traders" stop entry through the sweep extreme; filters = daily bias (prior close vs SMA20) and the noise-band trend day; (C) BOS+FVG continuation with/without the noise filter.
+  - Selection rule (dev n≥60, t≥2.5, holdout R>0 and t>1): **0 prevail**. Best dev t 2.30, below the ~3.4 max expected by chance over 1,795 tries.
+  - Family means (dev/holdout): A −0.10/−0.18; B −0.04/−0.12; C +0.03/−0.03; D −0.14/−0.44 (trapped-trader breakouts are the worst).
+  - Most consistent structure across both rounds, de-duplicated: BTC+ETH 1h breaker limit entry, with the daily bias, stop at the sweep extreme, swing or 1h liquidity. 2R: dev +0.10R (n=247, t 1.2), holdout +0.02R (n=65). 3R: dev +0.08 to +0.11R, holdout +0.08 to +0.10R (t ≈ 0.4–0.5). Without the bias: +0.06/+0.05R. Slightly positive in both periods but not significant. Forward paper only; worth ~$5 per trade at 1% risk on $5k with ~10 trades/month.
+- **F50 (2026-12-15, pro strategies round 2, research_pro2.py; rules in brain/research_pro_strategies.md; NY session; stop entries filled at the trigger or worse):**
+  - Pooled over NDX/SPX/BTC/ETH (dev / holdout):
+    - IB breakout to a 1× extension: −0.08 / −0.04R.
+    - Failed-IB fade: −0.32 / −0.35R (t −6 / −4).
+    - 30m 80% rule: −0.04 / −0.10R.
+    - 80-20: −0.22 / −0.05R.
+    - Momentum pinball: −0.09 / −0.14R.
+    - ID/NR4 straddle + stop-and-reverse: +0.07 / +0.01R (ETH dev +0.30R t 2.0 → holdout −0.09R).
+    - HV-ratio straddle: −0.05 / −0.23R.
+    - Turtle soup: +0.19 / −0.15R (n small).
+  - Baltussen last-30m momentum: −4 to −9bp/day on all 4 markets in both periods (fading it is still ≈ −1 to −2.5bp after costs).
+  - The noise-area NR4/NR7 filter (the paper's Table 5) HURT here; VM 1.5 ≈ VM 1.
+  - Not tested properly: Turtle Soup +1 (n=0, age-check bug).
+  - Agrees with the agent's replication survey: only the noise-area momentum (F48) survives among published day-trading rules.
 - **Overall (2026-12-14):** no robust, cost-surviving edge found yet in any sweep variant (1m/5m/15m/1h; swing, Asia, PDH/PDL, OR; market and limit entries; crypto and S&P). The minute-scale tight-stop version is structurally killed by costs on Vest. Most valuable next input: the user's own trade history, to find the filter their discretion adds.
 - Open question for the user: "buys liquidity sweep peaks and rides the candle" might mean riding the MOMENTUM of the sweep candle (breakout), not fading it. With fades ≈ random, the symmetric breakout is ≈ 0 gross too, so that alone wouldn't fix it. The user's real trade log is the most valuable missing input.
 - CAUTION: fading a Vest-only wick back toward the index/CME price could count as "exploiting differences among trading venues" (banned). Strategies must use Vest prices consistently and must not rely on Vest-vs-index gaps.
