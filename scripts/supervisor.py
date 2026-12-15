@@ -40,6 +40,10 @@ BOTS = [
     {"name": "selloff_idx", "db": "data/paper_selloff_idx.db", "recycle": False,
      "syms": ["SPX-USD-PERP", "NDX-USD-PERP"],
      "args": ["--strategy", "selloff", "--risk", "0.5", "--cluster-cap", "0"]},
+    # index turn-of-month (F40/F41): buy the last session close, exit the 3rd session close
+    {"name": "tom_idx", "db": "data/paper_tom_idx.db", "recycle": False,
+     "syms": ["SPX-USD-PERP", "NDX-USD-PERP"],
+     "args": ["--strategy", "tom", "--risk", "0.5", "--cluster-cap", "0"]},
     # US-open 15-min range breakout on ETH (F36): forward-tracked candidate
     {"name": "orb_eth", "db": "data/paper_orb_eth.db", "recycle": False, "syms": ["ETH-PERP"],
      "args": ["--strategy", "orb15", "--risk", "1", "--cluster-cap", "0"]},

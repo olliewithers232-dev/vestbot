@@ -56,7 +56,7 @@ class Strategy(Protocol):
 
 
 PRESETS = {"asia": dict(kind="asia"), "pdhl": dict(kind="pdhl"), "or": dict(kind="or"),  # V1, V2, V6
-           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}, "selloff": {}, "orb": {}, "orb15": {}}  # ride big crypto candles (CascadeStrategy)
+           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}, "selloff": {}, "tom": {}, "orb": {}, "orb15": {}}  # ride big crypto candles (CascadeStrategy)
 
 
 def make_cfg(name: str, market: str = "crypto", **over) -> LV.Cfg:
@@ -181,6 +181,49 @@ class SelloffStrategy:
         stop = est - self.stop_atr * atr
         return [Signal(1, stop, est + 10 * (est - stop), self.maxm,
                        f"selloff: day move {move:+.1f} <= -{self.k}xATR({atr:.1f})", key, 10.0)]
+
+
+class TomStrategy:
+    """Index turn-of-month (brain F40/F41; Ariel 1987, McConnell & Xu 2008). Pre-registered:
+    at the 15:59 NY bar close of the LAST session of a month, BUY at the next open; exit at the
+    15:59 NY close of the 3rd session of the new month (max_minutes computed to that bar); stop
+    2 x ATR of daily ranges (up to 14 prior days); no real target. ~1 trade/month per index.
+    Session calendar = weekdays minus US federal holidays (close enough to NYSE at month ends)."""
+
+    def __init__(self, stop_atr=2.0, hold_sessions=3):
+        self.stop_atr, self.hold = stop_atr, hold_sessions
+        self.seen: set[str] = set()
+        from pandas.tseries.holiday import USFederalHolidayCalendar
+        from pandas.tseries.offsets import CustomBusinessDay
+        self.bday = CustomBusinessDay(calendar=USFederalHolidayCalendar())
+
+    def on_bar(self, symbol: str, df1m: pd.DataFrame) -> list[Signal]:
+        ny = df1m.index[-1].tz_convert("America/New_York")
+        if not (ny.hour == 15 and ny.minute == 59) or ny.dayofweek >= 5:
+            return []
+        key = f"{symbol}|tom|{ny:%Y-%m}"
+        if key in self.seen:
+            return []
+        today = pd.Timestamp(ny.date())
+        nxt = today + self.bday
+        if nxt.month == today.month:
+            return []  # not the last session of the month
+        self.seen.add(key)
+        exit_day = today + self.hold * self.bday
+        exit_ts = pd.Timestamp(f"{exit_day:%Y-%m-%d} 15:59", tz="America/New_York")
+        mins = int((exit_ts - ny).total_seconds() // 60)
+        idx_ny = df1m.index.tz_convert("America/New_York")
+        rng = df1m.groupby(idx_ny.normalize()).apply(lambda g: g["h"].max() - g["l"].min())
+        if len(rng) < 7:
+            return []
+        atr = rng.iloc[-15:-1].mean()
+        if not np.isfinite(atr) or atr <= 0:
+            return []
+        est = float(df1m["c"].iloc[-1])
+        stop = est - self.stop_atr * atr
+        return [Signal(1, stop, est + 10 * (est - stop), mins,
+                       f"turn-of-month: last session of {ny:%b}, exit {exit_day:%Y-%m-%d} 15:59 NY, "
+                       f"stop {self.stop_atr}xATR({atr:.1f})", key, 10.0)]
 
 
 class OrbStrategy:
@@ -722,6 +765,10 @@ def run(symbols: list[str], strategy_name: str = "or", market: str = "auto", ris
     if strategy_name == "orb15":
         cfg_over.pop("both_sides", None)
         strat = OrbStrategy(or_min=15)
+    elif strategy_name == "tom":
+        cfg_over.pop("both_sides", None)
+        strat = TomStrategy()
+        warmup_days = max(warmup_days, 25)
     elif strategy_name == "selloff":
         cfg_over.pop("both_sides", None)
         strat = SelloffStrategy()
