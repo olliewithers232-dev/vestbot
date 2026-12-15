@@ -26,3 +26,4 @@ data/setup_journal.csv
 state/supervisor.out
 data/smc_trades.parquet
 data/smc_run.log
+data/smc_novel_trades.parquet

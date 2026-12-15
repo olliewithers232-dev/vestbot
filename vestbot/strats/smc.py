@@ -242,7 +242,12 @@ def reversal_setups(df1m: pd.DataFrame, tf=5, src="swing", trigger="choch", n=3,
             if buy is not None and v[k:rk + 1].sum() > 0:
                 agg = buy[k:rk + 1].sum() / v[k:rk + 1].sum()
                 sv = (1 - agg) if side > 0 else agg  # aggressor share AGAINST our side at the sweep
+            lf = np.nan
+            if buy is not None and v[ext_bar:tb + 1].sum() > 0:
+                bs = buy[ext_bar:tb + 1].sum() / v[ext_bar:tb + 1].sum()
+                lf = bs if side > 0 else 1 - bs  # aggressor share WITH our side in the flip leg
             row = dict(idx=int(t1m.searchsorted(t_close)), time=t_close, side=side, stop=stop,
+                       sweep_t=b.index[k], birth_t=b.index[birth], leg_flow=lf, n_hit=len(hit),
                        px=c[tb], liq=liq, leg_ext=leg_hi, kz=kz, hour=t_close.hour,
                        depth_atr=abs(lvl - ext) / a_k, disp_atr=body,
                        vol_ratio=v[k:rk + 1].max() / vavg[k] if vavg[k] > 0 else np.nan,
