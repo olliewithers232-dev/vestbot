@@ -16,4 +16,5 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 6. [ ] Weekly: analyse data/setup_journal.csv (live, out-of-sample) per event type × market: avg net forward return at each horizon, n, consistency week to week. Promote only effects that hold on ≥ 4 weeks of live data. Track `extreme_240m` on ETH specifically (F30).
 
 7. [x] (F39: weak, long-only, ≈ own-gap reversal; not built) Monday fade of the crypto weekend move on NQ/ES (F38): define stop/target in R, check vs random/other days, then forward-track as a paper strategy if it holds.
-8. [ ] Turn-of-month on NDX/SPX (F40): check that Vest index funding fits the model, then decide whether to add a paper tracker (enter at the close of the last session of the month, exit at the close of the 3rd session).
+8. [x] (F41: funding ≈ ±0.7bp/day, fine → build tracker) Turn-of-month on NDX/SPX (F40): check that Vest index funding fits the model, then decide whether to add a paper tracker (enter at the close of the last session of the month, exit at the close of the 3rd session).
+9. [ ] BUILD before 2026-12-31 15:59 NY: TOM paper strategy (SPX+NDX, enter at the last session close of the month, exit at the 3rd session close, stop 2×daily ATR, risk 0.5%) in vestbot/paper.py + supervisor bot `tom_idx`. Pre-registered from F40; judge only on forward months.
