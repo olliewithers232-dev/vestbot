@@ -361,12 +361,40 @@ def heartbeat():
         pass
 
 
+def catchup_on_start():
+    """If the supervisor was down (last heartbeat > 5 min ago), replay the missed bars through each
+    bot's strategy in a background thread and alert 'MISSED <bot>: ...' for every signal it skipped."""
+    try:
+        last = json.loads((STATE / "heartbeat.json").read_text())["ts"]
+    except (OSError, ValueError, KeyError):
+        return
+    gap = time.time() - last
+    if gap < 300:
+        return
+
+    def run():
+        try:
+            sys.path.insert(0, str(ROOT))
+            from vestbot.catchup import replay
+            lines = replay(BOTS, last, None, SYMS)
+            log(f"catch-up: down {gap / 60:.0f} min since {time.strftime('%H:%M', time.gmtime(last))} UTC; "
+                f"{len(lines)} missed signal(s) (wick_flush not replayable)")
+            for ln in lines:
+                alert(f"missed|{ln}", f"MISSED {ln}", every_s=10**9)
+        except Exception as e:  # noqa: BLE001 - never kill the supervisor
+            log(f"catch-up error: {e}")
+
+    import threading
+    threading.Thread(target=run, daemon=True).start()
+
+
 def main():
     other = already_running()
     if other:
         log(f"another supervisor is already running (pid {other}); this copy exits to avoid duplicate bots")
         return
     STATE.mkdir(exist_ok=True)
+    catchup_on_start()  # reads the old heartbeat before the loop overwrites it
     start_dashboard()
     last_cp = 0.0
     while True:
