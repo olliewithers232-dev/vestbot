@@ -27,3 +27,5 @@ state/supervisor.out
 data/smc_trades.parquet
 data/smc_run.log
 data/smc_novel_trades.parquet
+data/smc2_trades.parquet
+data/smc2_run.log
