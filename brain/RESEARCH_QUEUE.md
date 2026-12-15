@@ -11,6 +11,8 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 3. [x] (done 2026-12-14: live paper bot selloff_idx, see F29) S&P/NQ buy-after-sell-off-day (F24): add to the paper engine as a signal-only alert; track forward.
 4. [ ] Forward check every run: compare live paper trades with backtest expectations (avg R, win %, stop
        slippage in bp vs the model, signal frequency). Flag drift.
-5. [ ] Crypto weekend → Monday NQ/ES (FRL 2025): quick dev-data test (low n, low priority).
+5. [x] (done 2026-12-15: follow fails, FADE ≈ +17–20bp/Monday, see F38) Crypto weekend → Monday NQ/ES (FRL 2025): quick dev-data test (low n, low priority).
 
 6. [ ] Weekly: analyse data/setup_journal.csv (live, out-of-sample) per event type × market: avg net forward return at each horizon, n, consistency week to week. Promote only effects that hold on ≥ 4 weeks of live data. Track `extreme_240m` on ETH specifically (F30).
+
+7. [ ] Monday fade of the crypto weekend move on NQ/ES (F38): define stop/target in R, check vs random/other days, then forward-track as a paper strategy if it holds.
