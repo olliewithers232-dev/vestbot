@@ -317,6 +317,39 @@ def keep_scanner():
         log("started live setup scanner (all Vest markets -> data/setup_journal.csv)")
 
 
+_seen_events: dict = {}
+
+
+def trade_alerts(bot):
+    """Announce new signals / fills / exits of any bot (dashboard banner, alerts.log, optional Telegram)."""
+    p = ROOT / bot["db"]
+    if not p.exists():
+        return
+    try:
+        c = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True, timeout=5)
+        rows = c.execute("SELECT rowid, ts_ms, kind, msg FROM events WHERE kind IN "
+                         "('signal','fill','exit','cancel','open','close','entry','trade') ORDER BY rowid").fetchall()
+        tr = c.execute("SELECT id, symbol, side, entry, exit, exit_reason, r, status FROM trades ORDER BY id").fetchall()
+        c.close()
+    except sqlite3.Error:
+        return
+    key = bot["name"]
+    first = key not in _seen_events
+    last_ev, last_tr = _seen_events.get(key, (0, {}))
+    for rid, ts, kind, msg in rows:
+        if rid > last_ev and not first:
+            alert(f"ev:{key}:{rid}", f"TRADE {key}: [{kind}] {msg}", 0)
+    state = {t[0]: t[7] for t in tr}
+    for t in tr:
+        if not first and last_tr.get(t[0]) != t[7]:
+            side = "LONG" if t[2] > 0 else "SHORT"
+            if t[7] == "open":
+                alert(f"tr:{key}:{t[0]}:open", f"TRADE {key}: opened {side} {t[1]} @ {t[3]:,.2f}", 0)
+            else:
+                alert(f"tr:{key}:{t[0]}:closed", f"TRADE {key}: closed {side} {t[1]} @ {t[4]:,.2f} ({t[5]}) {t[6]:+.2f}R", 0)
+    _seen_events[key] = (rows[-1][0] if rows else last_ev, state)
+
+
 def heartbeat():
     try:
         (STATE / "heartbeat.json").write_text(json.dumps({"ts": time.time(), "utc": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime())}))
@@ -348,6 +381,10 @@ def main():
                 log(f"{bot['name']} not running -> restart")
                 start(bot)
             else:
+                try:
+                    trade_alerts(bot)
+                except Exception as e:  # noqa: BLE001
+                    log(f"trade alert error for {bot['name']}: {e}")
                 try:
                     watchdog(bot)
                 except Exception as e:  # noqa: BLE001 - the watchdog must never kill the supervisor
