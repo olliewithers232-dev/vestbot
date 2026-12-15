@@ -51,6 +51,17 @@ def replay(bots: list[dict], since_s: float, until_s: float | None = None,
     out: list[str] = []
     cache: dict[tuple[str, int], pd.DataFrame] = {}
     for bot in bots:
+        if bot.get("module") == "vestbot.smcbot":
+            from .smcbot import SYMS as SS, WARM_DAYS, detect
+            for sym in SS:
+                df = _bars(sym, int((since_s - WARM_DAYS * 86400) * 1000), int(until_s * 1000))
+                for h in pd.date_range(pd.Timestamp(since_s, unit="s", tz="UTC").ceil("h"),
+                                       pd.Timestamp(until_s, unit="s", tz="UTC").floor("h"), freq="1h"):
+                    w = df[(df.index < h) & (df.index >= h - pd.Timedelta(days=WARM_DAYS))]
+                    for o in detect(w, h):
+                        out.append(f"{bot['name']} {sym} LIMIT {'BUY' if o['side'] > 0 else 'SELL'} @ {o['limit']:,.2f} "
+                                   f"at {h:%m-%d %H:%M} UTC stop {o['stop']:,.2f} tp {o['target']:,.2f} | {o['reason']}")
+            continue
         if bot.get("module") == "vestbot.noisebot":
             out += _noise(bot, since_s, until_s)
             continue

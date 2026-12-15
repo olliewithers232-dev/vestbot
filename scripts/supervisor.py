@@ -53,6 +53,9 @@ BOTS = [
     # noise-area momentum (F48; Zarattini et al. 2024 adapted to 24h crypto): BTC/ETH, 0.5x notional
     {"name": "noise_mom", "db": "data/paper_noise.db", "recycle": False, "module": "vestbot.noisebot",
      "args": ["--balance", "5000", "--lev", "0.5", "--dd", "4"]},
+    # SMC breaker (F49): 1h sweep + CHoCH/iFVG, limit at the breaker, with the daily bias, 3R (weak candidate)
+    {"name": "smc_breaker", "db": "data/paper_smc.db", "recycle": False, "module": "vestbot.smcbot",
+     "args": ["--balance", "5000", "--risk", "1", "--dd", "4"]},
 ]
 COMMON = ["--balance", "5000", "--dd", "4", "--daily-stop", "0"]
 FEE, CLAIM_AT, SPLIT = 200.0, 100.0, 0.95
