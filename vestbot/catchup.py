@@ -47,7 +47,7 @@ def replay(bots: list[dict], since_s: float, until_s: float | None = None,
     """Returns one line per signal the bots would have taken in (since_s, until_s]."""
     until_s = until_s or time.time()
     since_s = max(since_s, until_s - MAX_GAP_S)
-    t0 = pd.Timestamp(since_s, unit="s", tz="UTC")
+    t0 = pd.Timestamp(int(since_s), unit="s", tz="UTC").floor("min").as_unit("ns")
     out: list[str] = []
     cache: dict[tuple[str, int], pd.DataFrame] = {}
     for bot in bots:
