@@ -24,3 +24,5 @@ state/heartbeat.json
 data/scanner.log
 data/setup_journal.csv
 state/supervisor.out
+data/smc_trades.parquet
+data/smc_run.log
