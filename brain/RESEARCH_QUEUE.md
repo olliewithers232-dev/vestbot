@@ -15,4 +15,5 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 
 6. [ ] Weekly: analyse data/setup_journal.csv (live, out-of-sample) per event type × market: avg net forward return at each horizon, n, consistency week to week. Promote only effects that hold on ≥ 4 weeks of live data. Track `extreme_240m` on ETH specifically (F30).
 
-7. [ ] Monday fade of the crypto weekend move on NQ/ES (F38): define stop/target in R, check vs random/other days, then forward-track as a paper strategy if it holds.
+7. [x] (F39: weak, long-only, ≈ own-gap reversal; not built) Monday fade of the crypto weekend move on NQ/ES (F38): define stop/target in R, check vs random/other days, then forward-track as a paper strategy if it holds.
+8. [ ] Turn-of-month on NDX/SPX (F40): check that Vest index funding fits the model, then decide whether to add a paper tracker (enter at the close of the last session of the month, exit at the close of the 3rd session).
