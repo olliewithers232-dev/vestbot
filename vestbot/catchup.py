@@ -51,6 +51,9 @@ def replay(bots: list[dict], since_s: float, until_s: float | None = None,
     out: list[str] = []
     cache: dict[tuple[str, int], pd.DataFrame] = {}
     for bot in bots:
+        if bot.get("module") == "vestbot.noisebot":
+            out += _noise(bot, since_s, until_s)
+            continue
         if bot.get("module"):
             continue  # wick_flush: needs live flow
         args = bot.get("args", [])
@@ -72,6 +75,49 @@ def replay(bots: list[dict], since_s: float, until_s: float | None = None,
                     t = df.index[i]
                     out.append(f"{bot['name']} {sym} {'BUY' if s.side > 0 else 'SELL'} at bar {t:%m-%d %H:%M} UTC "
                                f"~{float(df['c'].iloc[i]):,.2f} stop {float(s.stop):,.2f} | {s.reason}")
+    return out
+
+
+def _noise(bot, since_s, until_s) -> list[str]:
+    """Replay the noise-area decisions (same code as the backtest, verified identical to the live bot)
+    and report every position change at a check time inside the gap."""
+    import numpy as np
+    from .noisebot import SYMS, CHECK, FIRST, LOOKBACK
+    from .research_pro import noise_area, sessions
+    out = []
+    for sym in SYMS:
+        df = _bars(sym, int((since_s - (LOOKBACK + 2) * 86400) * 1000), int(until_s * 1000))
+        days, S = sessions(df, start="00:00", n_min=1440, tz="UTC")
+        if not len(days):
+            continue
+        pos = noise_area(days, S, check_every=CHECK, first_check=FIRST)
+        prev = 0
+        for di, day in enumerate(days):
+            for t in range(FIRST, 1440, CHECK):
+                p = int(pos[di, t])
+                ts = pd.Timestamp(day, tz="UTC") + pd.Timedelta(minutes=t + 1)  # decided at that bar's close
+                if p != prev and since_s < ts.timestamp() <= until_s:
+                    what = {1: "LONG", -1: "SHORT", 0: "FLAT"}[p]
+                    out.append(f"{bot['name']} {sym} -> {what} at {ts:%m-%d %H:%M} UTC ~{S['c'][di, t]:,.2f} (noise-area check)")
+                prev = p
+            prev = 0  # flat at the day end
+        # today's day is incomplete -> sessions() drops it; replay it separately
+        today = df[df.index >= df.index[-1].floor("D")]
+        if len(today) and len(today) < 1440 * 0.9:
+            full = pd.concat([df[df.index < today.index[0]], today.reindex(pd.date_range(today.index[0], periods=1440, freq="1min"))])
+            full = full.ffill()
+            d2, S2 = sessions(full, start="00:00", n_min=1440, tz="UTC")
+            if len(d2) and d2[-1] == today.index[0].tz_localize(None):
+                p2 = noise_area(d2, S2, check_every=CHECK, first_check=FIRST)
+                last_t = int((today.index[-1] - today.index[0]).total_seconds() // 60)
+                prev = 0
+                for t in range(FIRST, min(last_t, 1439), CHECK):
+                    p = int(p2[-1, t])
+                    ts = today.index[0] + pd.Timedelta(minutes=t + 1)
+                    if p != prev and since_s < ts.timestamp() <= until_s:
+                        what = {1: "LONG", -1: "SHORT", 0: "FLAT"}[p]
+                        out.append(f"{bot['name']} {sym} -> {what} at {ts:%m-%d %H:%M} UTC ~{S2['c'][-1, t]:,.2f} (noise-area check)")
+                    prev = p
     return out
 
 
