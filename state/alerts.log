@@ -9,3 +9,5 @@
 2026-12-16 15:28:27 UTC ALERT MISSED orb_eth ETH-PERP SELL at bar 12-16 14:52 UTC ~1,336.24 stop 1,350.63 | ORB15: close 1,336.24 beyond range 1,337.06-1,350.63
 2026-12-16 15:28:27 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 12-16 15:01 UTC ~1,332.62 (noise-area check)
 2026-12-16 18:28:24 UTC ALERT MISSED noise_mom BTC-PERP -> SHORT at 12-16 18:01 UTC ~42,670.25 (noise-area check)
+2026-12-16 21:28:39 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-16 19:01 UTC ~43,375.15 (noise-area check)
+2026-12-16 21:28:39 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-16 20:01 UTC ~1,350.97 (noise-area check)
