@@ -139,6 +139,15 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
   - Why: real cascades rarely retrace (fill 12–18% at the midpoint, ~0% at 62%), and the fills that do happen are the failed moves. The FVG limit fills 39–48% and nets −0.003 to −0.054R per signal. Adverse selection again (F46).
   - The "target = 1.5R from the fill" variants are void: the target-before-fill cancel rule fires at once when the target is below the market.
   - RULE: on momentum signals enter at market, immediately; do not wait for a pullback. SMC/limit entries belong only where the setup itself is a counter-move into a level (the wick flush F35, the SMC breaker F49).
+- **F54 (2026-12-16, workshop C, research_regime.py): cascade works on confirmed trend days.**
+  - Noise-band state of the UTC day at the signal (F48 band): above the upper band / inside / below.
+  - cascade_fast longs:
+    - all: dev +0.145R (n=282), holdout +0.138R (n=93);
+    - UP-state only: dev +0.180R (n=202, t 2.07), holdout +0.183R (n=74);
+    - inside-band signals: +0.03 / +0.02R (no edge).
+    - "Up only" was one of 3 pre-registered filters, the dev best, and confirmed on the holdout. It drops ~28% of trades that earn ~0, giving better R per unit of risk (what a DD-capped account needs).
+  - Wick flush: dev prefers no filter (all +0.100 vs not-down +0.093), so unchanged. Holdout hint: wick buys on down-trend days −0.09R vs +0.14R inside; watch it, but do not adopt (holdout-chosen).
+  - Built: paper.noise_state_now + CascadeStrategy(trend_filter) + preset/bot `cascade_trend` (risk 1%, data/paper_cascade_trend.db). It agrees 100% with the backtest state on 60 historical signals. Forward A/B vs cascade_core; catch-up replays it.
 - **Overall (2026-12-14):** no robust, cost-surviving edge found yet in any sweep variant (1m/5m/15m/1h; swing, Asia, PDH/PDL, OR; market and limit entries; crypto and S&P). The minute-scale tight-stop version is structurally killed by costs on Vest. Most valuable next input: the user's own trade history, to find the filter their discretion adds.
 - Open question for the user: "buys liquidity sweep peaks and rides the candle" might mean riding the MOMENTUM of the sweep candle (breakout), not fading it. With fades ≈ random, the symmetric breakout is ≈ 0 gross too, so that alone wouldn't fix it. The user's real trade log is the most valuable missing input.
 - CAUTION: fading a Vest-only wick back toward the index/CME price could count as "exploiting differences among trading venues" (banned). Strategies must use Vest prices consistently and must not rely on Vest-vs-index gaps.
