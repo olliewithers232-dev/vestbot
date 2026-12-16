@@ -106,17 +106,18 @@ def features(df: pd.DataFrame, cls: str, sym: str) -> pd.DataFrame:
         for k in (15, 60):
             F[f"buy{k}"] = df["buy_v"].rolling(k).sum() / df["v"].rolling(k).sum()
         fu = pd.read_parquet(f"data/{sym}_funding.parquet").sort_values("time")
-        fu["time"] = pd.to_datetime(fu["time"], utc=True)
-        F["funding"] = pd.merge_asof(pd.DataFrame({"t": df.index}), fu.rename(columns={"time": "t"}), on="t",
+        fu["time"] = pd.to_datetime(fu["time"], utc=True).dt.as_unit("ns")
+        tidx = pd.DataFrame({"t": df.index.as_unit("ns")})
+        F["funding"] = pd.merge_asof(tidx, fu.rename(columns={"time": "t"}), on="t",
                                      direction="backward")["last_funding_rate"].to_numpy()
         me = pd.read_parquet(f"data/{sym}_metrics.parquet").sort_values("time")
-        me["time"] = pd.to_datetime(me["time"], utc=True) + pd.Timedelta(minutes=5)  # conservative availability lag
+        me["time"] = (pd.to_datetime(me["time"], utc=True) + pd.Timedelta(minutes=5)).dt.as_unit("ns")  # conservative availability lag
         me = me.set_index("time")
         oi = me["sum_open_interest"]
         mm = pd.DataFrame({"oi1h": np.log(oi / oi.shift(12)), "oi24h": np.log(oi / oi.shift(288)),
                            "taker_ls": me["sum_taker_long_short_vol_ratio"], "top_ls": me["sum_toptrader_long_short_ratio"]})
         mm = mm.reset_index().rename(columns={"time": "t"})
-        mg = pd.merge_asof(pd.DataFrame({"t": df.index}), mm, on="t", direction="backward")
+        mg = pd.merge_asof(tidx, mm, on="t", direction="backward")
         for col in ("oi1h", "oi24h", "taker_ls", "top_ls"):
             F[col] = mg[col].to_numpy()
     return F
