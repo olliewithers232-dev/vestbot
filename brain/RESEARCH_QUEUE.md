@@ -9,7 +9,7 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 2. [x] (done 2026-12-14: all rejected, see F27) Signal-quality filters from the literature on dev data: candle closes in the top/bottom 20% of its range;
        "extreme" measured against the same hour-of-day's typical range; earlier time exit (< 24h, Fracassi & Kogan).
 3. [x] (done 2026-12-14: live paper bot selloff_idx, see F29) S&P/NQ buy-after-sell-off-day (F24): add to the paper engine as a signal-only alert; track forward.
-4. [ ] Forward check every run: compare live paper trades with backtest expectations (avg R, win %, stop
+4. [~] (ongoing via vestbot/forward.py every scheduled run, F55) Forward check every run: compare live paper trades with backtest expectations (avg R, win %, stop
        slippage in bp vs the model, signal frequency). Flag drift.
 5. [x] (done 2026-12-15: follow fails, FADE ≈ +17–20bp/Monday, see F38) Crypto weekend → Monday NQ/ES (FRL 2025): quick dev-data test (low n, low priority).
 
