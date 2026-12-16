@@ -32,3 +32,5 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 21. [x] (F56: 0 of 576 prevail; ETH 1h tweezer top narrowly misses -> watch only) Tweezer bottoms/tops (user request).
 22. [x] (F57: random trades lose the costs; no condition survives; ML overfits; look-ahead bug caught) Random-trade spam + feature mining.
 23. [ ] dr1bex: no public content readable (Instagram 429/login wall; YouTube @dr1bex exists but no text). Needs screenshots/transcripts from the user.
+24. [ ] dr1bex forensics: when brain/dr1bex_trades.csv arrives (laptop task), run `python -m vestbot.trade_forensics brain/dr1bex_trades.csv`; find his distinctive entry conditions vs random same-time entries; mechanize; backtest with dev/holdout + deflated significance (t > ~4 given our trial count).
+25. [ ] Multi-lookback Donchian/TSMOM ensemble with vol targeting (BTC/ETH long daily history from 2017; NDX/SPX) - the best-evidenced family (brain/research_backtest_failure.md).
