@@ -26,6 +26,6 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 15. [x] (F50) Pro strategies round 2: IB, 80% rule, 80-20, pinball, ID/NR4, turtle soup, Baltussen — none survive.
 16. [x] (built 2026-12-15: smc_breaker) paper bot for the 1h breaker+bias SMC (BTC/ETH, limit at the breaker, stop at the sweep extreme, 3R).
 17. [x] (live 2026-12-16: vestbot/combo.py + cascade_core + noise_ndx) WORKSHOP A: "combo" virtual account. Combine all paper bots' minute equity with the F51 weights into ONE account (intraday-accurate floor), with a recycling ledger at a chosen scale. Shows live what the integrated edge does.
-18. [ ] WORKSHOP B: SMC as the EXECUTION layer on signals that have direction (cascade, noise trend days): enter on a pullback limit (FVG / VWAP / breaker; maker fee 0) instead of at market. Test on dev, judge on holdout.
+18. [x] (F53: SMC/limit entries hurt the cascade; enter at market) WORKSHOP B: SMC as the EXECUTION layer on signals that have direction (cascade, noise trend days): enter on a pullback limit (FVG / VWAP / breaker; maker fee 0) instead of at market. Test on dev, judge on holdout.
 19. [ ] WORKSHOP C: regime interplay. Cascade longs filtered by the noise state; noise strategy long-only on crypto; trend-day detection earlier than the first hourly check.
 20. [x] (F52: minute-level recycling is marginal/negative; F51 was too optimistic) WORKSHOP D: recycling with intraday paths. Re-run F51's recycling on minute-level combined equity (not daily) before trusting any scale above x4.
