@@ -85,6 +85,8 @@ def features(df: pd.DataFrame, cls: str, sym: str) -> pd.DataFrame:
     day_open = df["o"].groupby(key).transform("first") if cls == "crypto" else \
         df["o"].where(mins == 0).groupby(key).transform("max")
     mv = np.log(c / day_open)
+    if cls != "crypto":  # BUGFIX (F57): before 09:30 the session open is in the FUTURE -> no value
+        mv = mv.where(mins >= 0)
     F["open_move"] = mv / (sd1 * np.sqrt(np.maximum(mins, 1)))
     # signed noise ratio: move from the open vs the 14-day mean |move| at the same minute of day
     absmv = pd.DataFrame({"k": key, "m": mins, "a": mv.abs().to_numpy()}, index=df.index)
@@ -157,7 +159,9 @@ def main():
     import lightgbm as lgb
     groups = {"crypto": [("BTC", "BTCUSDT"), ("ETH", "ETHUSDT")], "index": [("NDX", "USATECHIDXUSD"), ("SPX", "USA500IDXUSD")]}
     pd.set_option("display.width", 230)
-    for cls, mk in groups.items():
+    import sys
+    only = sys.argv[1:] or list(groups)
+    for cls, mk in ((k, v) for k, v in groups.items() if k in only):
         parts = []
         for name, sym in mk:
             df = flowdata.load(sym)[["o", "h", "l", "c", "v", "buy_v"]] if cls == "crypto" else duka.load(sym)[["o", "h", "l", "c", "v"]]

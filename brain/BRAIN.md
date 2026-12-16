@@ -156,6 +156,15 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
   - Only small-sample survivor: ETH 4h bottom@level, buy-stop, 1.5–3R: dev +0.17 to +0.26R (n=56), holdout +0.30 to +0.37R (n=18), t≈1. Noise-level.
   - Closest to the bar: ETH 1h tweezer TOP, sell-stop, 3R, any context: dev +0.177R (n=656, t 2.497), holdout +0.131R (n=169, t 0.95). Narrowly fails the fixed rule (t 2.5 / 1.0) and is at chance level among 576 trials. Watch only.
   - Verdict: like the other candle patterns and SMC structures (F46/F49), tweezers carry no exploitable direction on these markets once costs and honest fills are applied.
+- **F57 (2026-12-16, "spam random trades", research_random.py):** 150k random entry minutes per market (BTC/ETH Binance 1m + flow/funding/OI; NDX/SPX Dukascopy); each scored long and short after Vest costs (15/60/240-min holds; a 1h-sigma stop/2× target bracket); 16–23 entry features.
+  - Unconditional: random trades lose about the costs (−2.5 to −5.7bp per 60m hold; bracket −0.06 to −0.20R).
+  - Bucket scan (each feature's dev quintiles × side, does it hold on the holdout): indices 0 buckets positive in both periods; crypto 1 marginal (shorts in the top vol30 quintile, t 0.4 / −0.4). No single condition makes random entries profitable.
+  - LightGBM trained on dev only (the overfitting demonstration):
+    - crypto bracket, top decile: in-sample +1.07R (day-t 23) → holdout −0.08R; 60m: +39.6bp (t 12.7) → −5.0bp;
+    - index bracket: +1.20R (t 14.7) → −0.24R.
+    - The top features are regime fingerprints (vol30, sma5d, top-trader L/S, funding): the model memorized the dev period.
+  - BUG CAUGHT (lesson): the first index run showed +0.71R per trade on the HOLDOUT (t 9.0) from "distance to the session open". For pre-09:30 minutes that open was the FUTURE 09:30 price (look-ahead). A holdout does NOT catch a leak, because the leak is in both periods. Fixed: session features are NaN before the open. Rule: any "too good" result (t > 5 on holdout) is a bug until proven otherwise.
+  - Conclusion: on Vest costs there is no free condition-based edge at 15m–4h horizons. The only effects that survive are slow, structural ones with an economic story (F17/F22/F54 cascade momentum on trend days, F48 noise-area, F40 turn of month).
 - **Overall (2026-12-14):** no robust, cost-surviving edge found yet in any sweep variant (1m/5m/15m/1h; swing, Asia, PDH/PDL, OR; market and limit entries; crypto and S&P). The minute-scale tight-stop version is structurally killed by costs on Vest. Most valuable next input: the user's own trade history, to find the filter their discretion adds.
 - Open question for the user: "buys liquidity sweep peaks and rides the candle" might mean riding the MOMENTUM of the sweep candle (breakout), not fading it. With fades ≈ random, the symmetric breakout is ≈ 0 gross too, so that alone wouldn't fix it. The user's real trade log is the most valuable missing input.
 - CAUTION: fading a Vest-only wick back toward the index/CME price could count as "exploiting differences among trading venues" (banned). Strategies must use Vest prices consistently and must not rely on Vest-vs-index gaps.

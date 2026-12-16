@@ -30,3 +30,5 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 19. [x] (F54: cascade up-state filter +0.18R both periods -> cascade_trend bot; wick unchanged) WORKSHOP C: regime interplay. Cascade longs filtered by the noise state; noise strategy long-only on crypto; trend-day detection earlier than the first hourly check.
 20. [x] (F52: minute-level recycling is marginal/negative; F51 was too optimistic) WORKSHOP D: recycling with intraday paths. Re-run F51's recycling on minute-level combined equity (not daily) before trusting any scale above x4.
 21. [x] (F56: 0 of 576 prevail; ETH 1h tweezer top narrowly misses -> watch only) Tweezer bottoms/tops (user request).
+22. [x] (F57: random trades lose the costs; no condition survives; ML overfits; look-ahead bug caught) Random-trade spam + feature mining.
+23. [ ] dr1bex: no public content readable (Instagram 429/login wall; YouTube @dr1bex exists but no text). Needs screenshots/transcripts from the user.
