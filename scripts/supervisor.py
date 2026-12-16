@@ -53,6 +53,11 @@ BOTS = [
     # noise-area momentum (F48; Zarattini et al. 2024 adapted to 24h crypto): BTC/ETH, 0.5x notional
     {"name": "noise_mom", "db": "data/paper_noise.db", "recycle": False, "module": "vestbot.noisebot",
      "args": ["--balance", "5000", "--lev", "0.5", "--dd", "4"]},
+    # --- sources for the COMBO account (F51/F52; never recycled, so their histories stay intact) ---
+    {"name": "cascade_core", "db": "data/paper_cascade_core.db", "recycle": False,
+     "args": ["--strategy", "cascade_fast", "--risk", "1", "--cluster-cap", "1"]},
+    {"name": "noise_ndx", "db": "data/paper_noise_ndx.db", "recycle": False, "module": "vestbot.noisebot",
+     "args": ["--profile", "ndx", "--balance", "5000", "--lev", "1", "--dd", "4"]},
     # SMC breaker (F49): 1h sweep + CHoCH/iFVG, limit at the breaker, with the daily bias, 3R (weak candidate)
     {"name": "smc_breaker", "db": "data/paper_smc.db", "recycle": False, "module": "vestbot.smcbot",
      "args": ["--balance", "5000", "--risk", "1", "--dd", "4"]},
@@ -431,6 +436,12 @@ def main():
             keep_scanner()
         except Exception as e:  # noqa: BLE001
             log(f"scanner start error: {e}")
+        try:
+            sys.path.insert(0, str(ROOT))
+            from vestbot import combo
+            combo.update()
+        except Exception as e:  # noqa: BLE001 - the combo view must never kill the supervisor
+            log(f"combo error: {e}")
         heartbeat()
         if time.time() - last_cp >= CHECKPOINT_EVERY:
             checkpoint()

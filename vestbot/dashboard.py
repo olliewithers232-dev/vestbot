@@ -338,6 +338,7 @@ def build_state() -> dict:
         pass
     return {"now_ms": now_ms, "now_utc": _utc(now_ms) + " UTC",
             "supervisor": safe("supervisor", supervisor_state, {"running": False, "pids": [], "last_checkpoint": None}),
+            "combo": safe("combo", lambda: json.loads((STATE / "combo.json").read_text()) if (STATE / "combo.json").exists() else {}, {}),
             "prices": px, "bots": bots, "ledger": safe("ledger", lambda: ledger_state(bots), {"totals": {}, "rows": []}),
             "log": safe("log", lambda: _tail(SUP_LOG, 30), []), "tickets": safe("tickets", lambda: _tail(SIGNALS_LOG, 15), []),
             "control": {"paused": sorted(paused), "updated_utc": ctl.get("updated_utc"),
@@ -399,6 +400,8 @@ details summary{cursor:pointer;color:var(--ink2);font-size:12.5px}
 <main>
   <div id="snapnote"></div>
   <div class="grid" id="bots"></div>
+  <section class="card wide"><h2>COMBO account <span class="note">(all evidence-backed strategies together in one $5k account at the safe size; virtual, re-weights the source bots' trades - brain F51/F52)</span></h2>
+    <div class="tw" id="combo"></div></section>
   <section class="card wide"><h2>Recycling ledger</h2>
     <div class="sub">Simulated account-recycling: a <b>claim</b> pays out 95% of profit and starts a fresh account; a <b>buy</b> is an account purchase after a floor breach. NET = claims &minus; purchases + realized on the current account.</div>
     <div class="tw" id="ledger"></div></section>
@@ -516,6 +519,12 @@ function render(s) {
   $("h-px").innerHTML = Object.keys(sy).map(k => `${k.replace("-PERP","")} <b>${num(sy[k].mark, 2)}</b>${sy[k].chg_pct!=null ? ` <span class="${cls(sy[k].chg_pct)}">${sy[k].chg_pct>0?"+":""}${num(sy[k].chg_pct,2)}%</span>` : ""}`).join(" &nbsp; ")
     + (p.error ? ` <span class="neg" title="${esc(p.error)}">(price feed error${p.age_s!=null ? ", " + Math.round(p.age_s) + "s old" : ""})</span>` : "");
   $("bots").innerHTML = s.bots.map(b => card(b, s.now_ms)).join("");
+  const C = s.combo || {};
+  if (C.updated_utc) {
+    const rows = Object.entries(C.streams || {}).map(([k, v]) => [k, (C.weights||{})[k], v.n_closed, v.n_open, (v.realized||0).toFixed(2), (v.open||0).toFixed(2)]);
+    $("combo").innerHTML = `<div class="sub">equity <b>$${(C.equity||0).toFixed(2)}</b> &middot; P&amp;L $${(C.pnl||0).toFixed(2)} &middot; room to floor $${(C.room||0).toFixed(2)} &middot; account #${C.acct_no} &middot; claims $${(C.claims||0).toFixed(2)} (${C.n_claims}) &middot; breaches ${C.n_breaches} &middot; ledger net $${(C.net||0).toFixed(2)} &middot; scale ${C.scale} &middot; updated ${esc(C.updated_utc)} UTC</div>` +
+      table(["stream","weight","closed","open","realized $","open $"], rows, "no trades yet");
+  } else { $("combo").innerHTML = "combo not started yet (the supervisor writes state/combo.json)"; }
   const L = s.ledger || {totals:{}, rows:[]};
   let lh = table(["bot","claims","account purchases","realized (current acct)","NET"],
     Object.entries(L.totals).map(([k, t]) => [td(esc(k)), td(`${t.n_claims} &middot; ${sgn(t.claims)}`, cls(t.claims)),

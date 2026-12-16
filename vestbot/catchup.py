@@ -93,9 +93,30 @@ def _noise(bot, since_s, until_s) -> list[str]:
     """Replay the noise-area decisions (same code as the backtest, verified identical to the live bot)
     and report every position change at a check time inside the gap."""
     import numpy as np
-    from .noisebot import SYMS, CHECK, FIRST, LOOKBACK
+    from .noisebot import PROFILES, LOOKBACK
     from .research_pro import noise_area, sessions
+    args = bot.get("args", [])
+    prof = PROFILES[args[args.index("--profile") + 1] if "--profile" in args else "crypto"]
+    SYMS, CHECK, FIRST = prof["syms"], prof["check"], prof["first"]
+    start = f"{prof['start'] // 60:02d}:{prof['start'] % 60:02d}"
     out = []
+    if prof["n"] != 1440:  # session profile (NDX): replay complete sessions only
+        for sym in SYMS:
+            df = _bars(sym, int((since_s - prof["warm_days"] * 86400) * 1000), int(until_s * 1000))
+            days, S = sessions(df, start=start, n_min=prof["n"], tz=prof["tz"])
+            if not len(days):
+                continue
+            pos = noise_area(days, S, check_every=CHECK, first_check=FIRST)
+            for di, day in enumerate(days):
+                prev = 0
+                for t in range(FIRST, prof["n"] - 1, CHECK):
+                    p = int(pos[di, t])
+                    ts = (pd.Timestamp(day).tz_localize(prof["tz"]) + pd.Timedelta(minutes=prof["start"] + t + 1)).tz_convert("UTC")
+                    if p != prev and since_s < ts.timestamp() <= until_s:
+                        what = {1: "LONG", -1: "SHORT", 0: "FLAT"}[p]
+                        out.append(f"{bot['name']} {sym} -> {what} at {ts:%m-%d %H:%M} UTC ~{S['c'][di, t]:,.2f} (noise-area check)")
+                    prev = p
+        return out
     for sym in SYMS:
         df = _bars(sym, int((since_s - (LOOKBACK + 2) * 86400) * 1000), int(until_s * 1000))
         days, S = sessions(df, start="00:00", n_min=1440, tz="UTC")
