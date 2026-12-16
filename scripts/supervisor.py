@@ -58,6 +58,9 @@ BOTS = [
      "args": ["--strategy", "cascade_fast", "--risk", "1", "--cluster-cap", "1"]},
     {"name": "noise_ndx", "db": "data/paper_noise_ndx.db", "recycle": False, "module": "vestbot.noisebot",
      "args": ["--profile", "ndx", "--balance", "5000", "--lev", "1", "--dd", "4"]},
+    # cascade_fast + trend-day filter (F54): only when the UTC day is above its noise band; forward A/B vs cascade_core
+    {"name": "cascade_trend", "db": "data/paper_cascade_trend.db", "recycle": False,
+     "args": ["--strategy", "cascade_trend", "--risk", "1", "--cluster-cap", "1"]},
     # SMC breaker (F49): 1h sweep + CHoCH/iFVG, limit at the breaker, with the daily bias, 3R (weak candidate)
     {"name": "smc_breaker", "db": "data/paper_smc.db", "recycle": False, "module": "vestbot.smcbot",
      "args": ["--balance", "5000", "--risk", "1", "--dd", "4"]},

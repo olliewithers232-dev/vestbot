@@ -23,6 +23,8 @@ def make_strategy(name: str):
         return P.CascadeStrategy(k=2.0, tf=30, vol_mult=5.0, long_only=True), 10
     if name == "cascade_aggr":
         return P.CascadeStrategy(k=2.0, tf=30, vol_mult=3.0, long_only=True), 10
+    if name == "cascade_trend":
+        return P.CascadeStrategy(k=2.0, tf=30, vol_mult=5.0, long_only=True, trend_filter=True), 16
     if name == "cascade":
         return P.CascadeStrategy(k=2.5, tf=60, vol_mult=5.0, long_only=True), 10
     if name == "selloff":

@@ -56,7 +56,7 @@ class Strategy(Protocol):
 
 
 PRESETS = {"asia": dict(kind="asia"), "pdhl": dict(kind="pdhl"), "or": dict(kind="or"),  # V1, V2, V6
-           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}, "selloff": {}, "tom": {}, "orb": {}, "orb15": {}}  # ride big crypto candles (CascadeStrategy)
+           "cascade": {}, "cascade_fast": {}, "cascade_aggr": {}, "selloff": {}, "tom": {}, "orb": {}, "orb15": {}, "cascade_trend": {}}  # ride big crypto candles (CascadeStrategy)
 
 
 def make_cfg(name: str, market: str = "crypto", **over) -> LV.Cfg:
@@ -110,15 +110,47 @@ class LevelStrategy:
         return out
 
 
+def noise_state_now(df1m: pd.DataFrame, lookback: int = 14) -> int:
+    """Noise-band state of the current UTC day at the last closed bar (brain F48/F54): +1 if its close
+    is above UB = max(O, PC) * (1 + sigma(m)), -1 below LB, 0 inside; 0 if history is incomplete.
+    sigma(m) = mean over the previous `lookback` full days of |close(m) / day open - 1|."""
+    t = df1m.index[-1]
+    day0 = t.floor("D")
+    m = int((t - day0).total_seconds() // 60)
+    today = df1m[df1m.index >= day0]
+    if not len(today) or today.index[0] != day0:
+        return 0
+    o0, c = float(today["o"].iloc[0]), float(df1m["c"].iloc[-1])
+    prev = df1m[df1m.index < day0]
+    if not len(prev):
+        return 0
+    pc = float(prev["c"].iloc[-1])
+    moves = []
+    for k in range(1, lookback + 1):
+        d0 = day0 - pd.Timedelta(days=k)
+        seg = df1m[(df1m.index >= d0) & (df1m.index < d0 + pd.Timedelta(days=1))]
+        if len(seg) < 0.9 * 1440 or seg.index[0] != d0:
+            return 0
+        upto = seg[seg.index <= d0 + pd.Timedelta(minutes=m)]
+        moves.append(abs(float(upto["c"].iloc[-1]) / float(seg["o"].iloc[0]) - 1))
+    sig = float(np.mean(moves))
+    if c > max(o0, pc) * (1 + sig):
+        return 1
+    if c < min(o0, pc) * (1 - sig):
+        return -1
+    return 0
+
+
 class CascadeStrategy:
     """Ride a BIG crypto candle (holdout-validated, see brain/BRAIN.md F17): a closed 1h candle
     whose body > k x ATR14 and volume > vol_mult x the 7-day median -> enter in its direction at
     the next open; stop beyond the candle (+0.25 ATR, >= 50bp); TP target_r x risk; max 16h.
     Long-only by default (the edge is on the long side)."""
 
-    def __init__(self, k=2.5, vol_mult=5.0, target_r=1.5, max_minutes=960, long_only=True, tf=60):
+    def __init__(self, k=2.5, vol_mult=5.0, target_r=1.5, max_minutes=960, long_only=True, tf=60, trend_filter=False):
         from .strats import crypto as CR
         self.CR, self.k, self.vm, self.tr = CR, k, vol_mult, target_r
+        self.trend_filter = trend_filter  # F54: only when the UTC day is beyond its noise band in the trade direction
         self.maxm, self.long_only, self.tf = max_minutes, long_only, tf
         self.seen: set[str] = set()
 
@@ -135,6 +167,8 @@ class CascadeStrategy:
         for r in sig[sig["idx"] == n].itertuples():
             side, stop = int(r.side), float(r.stop)
             if self.long_only and side < 0:
+                continue
+            if self.trend_filter and noise_state_now(df1m) != side:
                 continue
             key = f"{symbol}|cascade{self.tf}|{df1m.index[-1]:%Y-%m-%dT%H:%M}"
             if key in self.seen:
@@ -773,12 +807,13 @@ def run(symbols: list[str], strategy_name: str = "or", market: str = "auto", ris
         cfg_over.pop("both_sides", None)
         strat = SelloffStrategy()
         warmup_days = max(warmup_days, 25)
-    elif strategy_name in ("cascade", "cascade_fast", "cascade_aggr"):
+    elif strategy_name in ("cascade", "cascade_fast", "cascade_aggr", "cascade_trend"):
         fast = strategy_name != "cascade"  # 30m candles, k=2, 1.5R
         vm = 3.0 if strategy_name == "cascade_aggr" else 5.0  # aggr: looser volume filter, ~1 long/day
+        trend = strategy_name == "cascade_trend"  # F54: cascade_fast + noise-band trend-day filter
         strat = CascadeStrategy(k=2.0 if fast else 2.5, tf=30 if fast else 60, vol_mult=vm,
-                                long_only=not cfg_over.pop("both_sides", False))
-        warmup_days = max(warmup_days, 10)
+                                long_only=not cfg_over.pop("both_sides", False), trend_filter=trend)
+        warmup_days = max(warmup_days, 16 if trend else 10)
     else:
         cfg_over.pop("both_sides", None)
         cfg = make_cfg(strategy_name, "crypto", max_cost_r=max_cost_r, **cfg_over)
