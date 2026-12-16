@@ -32,3 +32,4 @@ data/smc2_run.log
 data/pro2_trades.csv
 state/combo_equity.csv
 data/exec_trades.parquet
+data/tweezer_run.log
