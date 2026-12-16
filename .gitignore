@@ -30,3 +30,4 @@ data/smc_novel_trades.parquet
 data/smc2_trades.parquet
 data/smc2_run.log
 data/pro2_trades.csv
+state/combo_equity.csv
