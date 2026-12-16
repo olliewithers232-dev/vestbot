@@ -21,11 +21,11 @@ Rules: brain/PROTOCOL.md applies. The Jul–Nov 2026 holdout is USED, so new ref
 10. [x] (F43: vestbot/catchup.py, runs at supervisor start) Supervisor catch-up: on (re)start, replay the bars missed while it was down through each strategy and alert "MISSED <bot>: ..." for any signal, so outages are measured instead of guessed (F42 did this by hand).
 11. [x] (F45: rejected, negative dev and holdout) Intraday momentum on SPX/NDX: first half hour predicts the last half hour (Gao et al. 2018).
 12. [x] (F46/F47: no edge, gross or net; novel filters SMT/stack/flip-flow no help) Smart money concepts, full family + novel variants.
-13. [ ] Optional: forward-track BTC 60m SMC breaker entry (F46, weak) — needs a limit-order live implementation; only if the user wants it.
+13. [x] (done as #16, smc_breaker) Optional: forward-track BTC 60m SMC breaker entry (F46, weak) — needs a limit-order live implementation; only if the user wants it.
 14. [x] (F49) SMC round 2: 1,795 configs, 0 prevail; the 1h breaker+bias family is consistently slightly positive (weak).
 15. [x] (F50) Pro strategies round 2: IB, 80% rule, 80-20, pinball, ID/NR4, turtle soup, Baltussen — none survive.
 16. [x] (built 2026-12-15: smc_breaker) paper bot for the 1h breaker+bias SMC (BTC/ETH, limit at the breaker, stop at the sweep extreme, 3R).
 17. [ ] WORKSHOP A: "combo" virtual account. Combine all paper bots' minute equity with the F51 weights into ONE account (intraday-accurate floor), with a recycling ledger at a chosen scale. Shows live what the integrated edge does.
 18. [ ] WORKSHOP B: SMC as the EXECUTION layer on signals that have direction (cascade, noise trend days): enter on a pullback limit (FVG / VWAP / breaker; maker fee 0) instead of at market. Test on dev, judge on holdout.
 19. [ ] WORKSHOP C: regime interplay. Cascade longs filtered by the noise state; noise strategy long-only on crypto; trend-day detection earlier than the first hourly check.
-20. [ ] WORKSHOP D: recycling with intraday paths. Re-run F51's recycling on minute-level combined equity (not daily) before trusting any scale above x4.
+20. [x] (F52: minute-level recycling is marginal/negative; F51 was too optimistic) WORKSHOP D: recycling with intraday paths. Re-run F51's recycling on minute-level combined equity (not daily) before trusting any scale above x4.

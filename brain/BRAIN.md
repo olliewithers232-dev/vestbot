@@ -125,6 +125,14 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
     - P(month<0) 29–39%; ~5–7 accounts bought and ~5–6 claims per month.
     - The cascade alone failed this test (F18). Diversification is what makes recycling viable.
   - RISKS: Vest payout discretion ("program abuse" / "risk-limit exploitation"); intraday breaches beyond the haircut; the edges must persist.
+- **F52 (2026-12-16 00:30, workshop D, research_portfolio_intraday.py): F51's recycling numbers were too optimistic.**
+  - Method: every stream marked to market each MINUTE, combined with the F51 weights; 30-day paths are block-bootstrapped by whole days; the static floor is checked every minute; claims at day end.
+  - Unit-scale max DD: 4.14% minute-level vs 3.61% at daily closes.
+  - With the true $200 floor, per slot-month:
+    - dev days: ×4 +$28, ×8 +$244, ×12 +$501 (8.5 accounts bought/month);
+    - holdout days: ×4 −$61, ×8 +$46, ×12 +$175 (P(<0) 49%, ~10 accounts/month).
+  - With a $150 floor (minute-close paths still miss intra-minute wicks and stop slippage): negative at every scale in both periods.
+  - Conclusion: the portfolio edge is real but modest (Sharpe 1.9 dev / 1.1 holdout). A static-DD funded account turns it into ~$1/day per $5k at safe size. Recycling at high scale is at best marginal, depends on perfect fills, and needs ~8–14 account purchases a month, which is exactly the pattern Vest's payout discretion targets. Do NOT build the business on recycling at ×8+. Safe-size forward paper validation of the combined portfolio is the honest next step (workshop A).
 - **Overall (2026-12-14):** no robust, cost-surviving edge found yet in any sweep variant (1m/5m/15m/1h; swing, Asia, PDH/PDL, OR; market and limit entries; crypto and S&P). The minute-scale tight-stop version is structurally killed by costs on Vest. Most valuable next input: the user's own trade history, to find the filter their discretion adds.
 - Open question for the user: "buys liquidity sweep peaks and rides the candle" might mean riding the MOMENTUM of the sweep candle (breakout), not fading it. With fades ≈ random, the symmetric breakout is ≈ 0 gross too, so that alone wouldn't fix it. The user's real trade log is the most valuable missing input.
 - CAUTION: fading a Vest-only wick back toward the index/CME price could count as "exploiting differences among trading venues" (banned). Strategies must use Vest prices consistently and must not rely on Vest-vs-index gaps.
