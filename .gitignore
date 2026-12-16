@@ -33,3 +33,5 @@ data/pro2_trades.csv
 state/combo_equity.csv
 data/exec_trades.parquet
 data/tweezer_run.log
+data/random_*.parquet
+data/random_run.log
