@@ -3,3 +3,6 @@
 2026-12-16 03:13:13 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-16 03:01 UTC ~1,398.48 (noise-area check)
 2026-12-16 06:28:32 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-16 06:01 UTC ~44,713.90 (noise-area check)
 2026-12-16 06:28:32 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-16 06:01 UTC ~1,403.99 (noise-area check)
+2026-12-16 12:28:32 UTC ALERT MISSED smc_breaker ETH-PERP LIMIT SELL @ 1,377.83 at 12-16 10:00 UTC stop 1,424.41 tp 1,238.08 | 1h swing/choch sweep -> breaker 1,377.83, stop 1,424.41 (depth 0.60 ATR), daily bias down
+2026-12-16 12:31:43 UTC ALERT TRADE smc_breaker: [fill] ETH-PERP ADOPTED open trade: limit SELL 1.073 @ 1,377.83 filled 12-16 11:28 UTC during an outage (SL 1,424.41, TP 1,238.08)
+2026-12-16 12:31:43 UTC ALERT TRADE smc_breaker: opened SHORT ETH-PERP @ 1,377.83

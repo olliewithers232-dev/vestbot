@@ -155,6 +155,7 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
 - **User instruction (2026-12-14): research Vest funded accounts fully BEFORE further strategy work.**
 
 ## Status / next steps
+(2026-12-16 12:35 UTC) smc_breaker now ADOPTS outage setups at start (replays the last 12h+48h of hourly scans: still-resting orders are re-placed, fills still open become open trades at the limit). First real use: ETH short limit 1,377.83 from the Dec 16 10:00 scan (stop 1,424.41, TP 1,238.08 = 3R) filled 11:28 UTC during an outage → adopted as an open paper trade (1.073 ETH, $50 risk). The Dec 14 10:00 ETH short (TP hit, +3R) was also seen in the replay.
 (2026-12-16 03:15 UTC) WORKSHOP A LIVE: COMBO virtual account (vestbot/combo.py; the supervisor calls it every minute; dashboard section "COMBO account"; state/combo.json, combo_equity.csv, combo_ledger.csv).
 - Re-weights the trades of the never-recycled source bots at the F52 weights and SCALE 0.72 (safe size): cascade_core (NEW: cascade_fast at 1% risk, never recycled), wick_flush, noise_mom (ETH trades only), noise_ndx (NEW: noisebot --profile ndx, NQ 09:30–16:00 NY, 30m checks, 1x notional; bands verified identical to the backtest on Vest data), tom_idx.
 - Rules: $200 static floor checked every minute (breach → −$200 and a new virtual account); claim at day end if P&L ≥ +$100 (95%).

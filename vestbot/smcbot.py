@@ -97,6 +97,76 @@ class Bot:
         self.log(int(time.time() * 1000), "start",
                  f"SMC breaker paper bot on {SYMS} | balance {balance:,.0f} floor {self.floor:,.0f} | "
                  f"risk/trade ${self.risk_usd:,.0f} | resumed {len(self.open_trades())} open")
+        for s in SYMS:
+            try:
+                self.adopt(s)
+            except Exception as e:  # never block the start
+                self.log(int(time.time() * 1000), "error", f"adopt {s}: {type(e).__name__}: {e}", loud=True)
+
+    def adopt(self, sym):
+        """Outage recovery: replay the hourly scans of the last EXPIRE+HOLD window. A setup that is still
+        resting (unfilled, unexpired, target not traded) becomes the resting order again; one that filled
+        and is still open becomes an open trade at its limit price. Each key is used once."""
+        if sym in self.orders or self.open_trades(sym) or self.halted():
+            return
+        b = self.bars[sym]
+        now = pd.Timestamp.now(tz="UTC")
+        hours = pd.date_range((now - pd.Timedelta(minutes=EXPIRE_MIN + HOLD_MIN)).ceil("h"), b.index[-1].floor("h"), freq="1h")
+        for h in hours:
+            key = f"{sym}|smc|{h:%Y-%m-%dT%H:%M}"
+            if self.s.q("SELECT 1 FROM signals WHERE key=?", (key,)):
+                continue
+            w = b[(b.index < h) & (b.index >= h - pd.Timedelta(days=WARM_DAYS))]
+            if len(w) < 1440 * 20:
+                continue
+            found = detect(w, h)
+            if not found:
+                continue
+            o = found[0]
+            side = o["side"]
+            fut = b[b.index >= h]
+            fill_t, state = None, "pending"
+            for t, r in fut.iterrows():
+                if t >= h + pd.Timedelta(minutes=EXPIRE_MIN):
+                    state = "expired"
+                    break
+                if (side > 0 and r["l"] <= o["limit"] * (1 - THROUGH)) or (side < 0 and r["h"] >= o["limit"] * (1 + THROUGH)):
+                    fill_t = t
+                    break
+                if (side > 0 and r["h"] >= o["target"]) or (side < 0 and r["l"] <= o["target"]):
+                    state = "cancelled"
+                    break
+            if fill_t is not None:
+                after = b[b.index > fill_t]
+                hit = after[(after["l"] <= o["stop"]) | (after["h"] >= o["target"])] if side > 0 else \
+                    after[(after["h"] >= o["stop"]) | (after["l"] <= o["target"])]
+                fb = b.loc[fill_t]
+                fill_bar_stop = (fb["l"] <= o["stop"]) if side > 0 else (fb["h"] >= o["stop"])
+                if len(hit) or fill_bar_stop or now - fill_t >= pd.Timedelta(minutes=HOLD_MIN):
+                    state = "closed during outage"
+                else:
+                    state = "open"
+            qty = round(self.risk_usd / abs(o["limit"] - o["stop"]), self.dec[sym])
+            self.s.x("INSERT OR IGNORE INTO signals(ts_ms,symbol,key,side,stop,target,max_minutes,reason,est_entry,size,status,note)"
+                     " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                     (int(h.timestamp() * 1000), sym, key, side, o["stop"], o["target"], HOLD_MIN, o["reason"], o["limit"], qty,
+                      "order resting" if state == "pending" else state, "replayed after an outage"))
+            nowms = int(time.time() * 1000)
+            if state == "pending":
+                o |= dict(key=key, qty=qty, expires=int((h + pd.Timedelta(minutes=EXPIRE_MIN)).timestamp() * 1000))
+                self.orders[sym] = o
+                self.log(nowms, "signal", f"{sym} ADOPTED resting limit {'BUY' if side > 0 else 'SELL'} {qty} @ {o['limit']:,.2f} "
+                                          f"from the {h:%m-%d %H:%M} UTC scan (missed during an outage) | {o['reason']}")
+            elif state == "open":
+                self.s.x("INSERT INTO trades(symbol,side,qty,entry,stop,target,opened_ms,max_minutes,entry_fee,signal_key,status)"
+                         " VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                         (sym, side, qty, o["limit"], o["stop"], o["target"], int(fill_t.timestamp() * 1000), HOLD_MIN, 0.0, key, "open"))
+                self.log(nowms, "fill", f"{sym} ADOPTED open trade: limit {'BUY' if side > 0 else 'SELL'} {qty} @ {o['limit']:,.2f} "
+                                        f"filled {fill_t:%m-%d %H:%M} UTC during an outage (SL {o['stop']:,.2f}, TP {o['target']:,.2f})")
+            else:
+                self.log(nowms, "info", f"{sym} {h:%m-%d %H:%M} UTC setup {state} (missed during an outage)")
+            if state in ("pending", "open"):
+                return
 
     def log(self, ts, kind, msg, loud=False):
         self.s.x("INSERT INTO events VALUES(?,?,?)", (ts, kind, msg))
