@@ -27,22 +27,24 @@ Closes queue items 23 and 24 (the data has arrived) and replaces them with the s
 
 ## Step 0. File it (first session, no research)
 
-- [ ] Unpack the files (see the top of the handoff), commit.
-- [ ] In `brain/RESEARCH_QUEUE.md`: mark 23 and 24 done, add steps 1 to 6 below as new items.
-- [ ] Add the finding at the bottom of this file to `brain/BRAIN.md` (next free number; F58 if unused).
-- [ ] Run `python scripts/dr1bex_check.py`. Expected: 63 of 63 entries; 44 of 54 targets and 8 of 8 stops exact; 50 of 54 targets with the 5-point allowance. If it differs, stop and find out why.
+- [x] Unpack the files (see the top of the handoff), commit. (done on the laptop, commit ba3f01c)
+- [x] In `brain/RESEARCH_QUEUE.md`: mark 23 and 24 done, add steps 1 to 6 below as new items. (items 26-31)
+- [x] Add the finding at the bottom of this file to `brain/BRAIN.md` (next free number; F58 if unused). (F58)
+- [x] (2026-12-17: matches exactly after extending NDX data to Dec 16) Run `python scripts/dr1bex_check.py`. Expected: 63 of 63 entries; 44 of 54 targets and 8 of 8 stops exact; 50 of 54 targets with the 5-point allowance. If it differs, stop and find out why.
 
 ## Step 1. Fix `trade_forensics.py` before trusting it
 
 Run as it stands on this file, it reports 37 stops and 26 targets and says 25 entries never traded. That is the tool, not the trades:
 
-- [ ] **Basis.** It compares NQ futures with the NDX CFD directly. March-contract days are about 280 points off. Add an optional basis per trade or per day (values in `scripts/dr1bex_check.py`).
-- [ ] **Entry.** `replay()` enters at the close of the entry minute. With 5 to 50 point stops, use the stated entry price minus basis, start from the next minute, and allow a stop tolerance.
-- [ ] **Look-ahead.** `context()` includes the entry minute's own bar, up to 60 seconds after the entry. Use the bar before. This matters: several trades moved 20 to 80 points in the first minute.
-- [ ] **Sessions.** It uses UTC days, Asia 00:00 to 06:00 UTC and London 07:00 to 12:00 UTC. Add the ET definitions above.
-- [ ] Add one offline test with a synthetic basis and a known outcome.
+- [x] (2026-12-17: per-trade `basis` column, else per-day dict; `--dr1bex-basis` loads scripts/dr1bex_check.py BASIS) **Basis.** It compares NQ futures with the NDX CFD directly. March-contract days are about 280 points off. Add an optional basis per trade or per day (values in `scripts/dr1bex_check.py`).
+- [x] (2026-12-17: enters at the stated price minus basis, checks from the next minute, `--stop-tol`, target within 1 pt, stop wins ties, 180 min) **Entry.** `replay()` enters at the close of the entry minute. With 5 to 50 point stops, use the stated entry price minus basis, start from the next minute, and allow a stop tolerance.
+- [x] (2026-12-17: context uses only bars that started before the entry minute; tested) **Look-ahead.** `context()` includes the entry minute's own bar, up to 60 seconds after the entry. Use the bar before. This matters: several trades moved 20 to 80 points in the first minute.
+- [x] (2026-12-17: ET trading day; Asia 18:00-03:00, London 03:00-09:30, previous day = previous RTH, VWAP from 09:30; crypto keeps UTC) **Sessions.** It uses UTC days, Asia 00:00 to 06:00 UTC and London 07:00 to 12:00 UTC. Add the ET definitions above.
+- [x] Add one offline test with a synthetic basis and a known outcome. (tests/test_trade_forensics.py: 3 tests, basis 250, target + stop, entry-bar look-ahead, ET windows)
 
 **Done when** the tool agrees with `dr1bex_check.py`. Then read its "distinctive" output as description only.
+
+**Step 1 result (2026-12-17):** agrees exactly: 63/63 entered; stop tol 0: 44/54 targets, 8/8 stops; stop tol 5: 50/54, 7/8 (was 37 stops / 26 targets, 25 'never traded'). Description vs 3,000 random same-ET-time entries (not evidence): longs come after a short down-push (5m move at the 15th percentile, 15m at the 17th), shorts after a short up-push (5m at the 81st); last-hour volume LOW vs normal (18th-24th percentile; Dukascopy tick volume, not CME); volatility above median (64th-70th); 30-36% of his trades came within 60 min of a sweep of the Asia high vs 14% of random entries.
 
 ## Step 2. Rebuild his levels
 
