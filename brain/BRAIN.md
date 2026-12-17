@@ -171,6 +171,11 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
   - last-hour (tick) volume is low (18th–24th percentile); volatility is above median;
   - 30–36% of trades came within an hour after the Asia high was swept, vs 14% of random entries.
   - Nothing tuned or scored on these 63 trades.
+- **F60 (2026-12-17, dr1bex plan steps 2–3; brain/strategies/dr1bex.md):**
+  - Levels: his Asia/London highs/lows rebuilt within 1–4 pts (12 of 13). Previous-day value area: RTH far better than the full session (POC/VAH/VAL mean errors 29/50/42 vs 233/104/186 pts); frozen as RTH, 1-pt bins, 70%.
+  - Proxy: a 1m bar pokes a level and closes back; enter next open; 09:30–11:00 ET; target the next level ≥1.5R. 12 pre-registered configs on NDX dev: **0 pass**. Gross +0.05 to +0.09R but no edge vs random (−0.06 to +0.06R); net −0.25 to −0.54R with 6–9bp stops.
+  - The volume filter is degenerate on Dukascopy tick volume (≥2× at most 20 trades, ≥3× none).
+  - Expected fail: his trigger (CME aggressor flow) is missing. Step 4 needs Databento and the user's OK to spend.
 - **Overall (2026-12-14):** no robust, cost-surviving edge found yet in any sweep variant (1m/5m/15m/1h; swing, Asia, PDH/PDL, OR; market and limit entries; crypto and S&P). The minute-scale tight-stop version is structurally killed by costs on Vest. Most valuable next input: the user's own trade history, to find the filter their discretion adds.
 - Open question for the user: "buys liquidity sweep peaks and rides the candle" might mean riding the MOMENTUM of the sweep candle (breakout), not fading it. With fades ≈ random, the symmetric breakout is ≈ 0 gross too, so that alone wouldn't fix it. The user's real trade log is the most valuable missing input.
 - CAUTION: fading a Vest-only wick back toward the index/CME price could count as "exploiting differences among trading venues" (banned). Strategies must use Vest prices consistently and must not rely on Vest-vs-index gaps.

@@ -48,10 +48,10 @@ Run as it stands on this file, it reports 37 stops and 26 targets and says 25 en
 
 ## Step 2. Rebuild his levels
 
-- [ ] Compute Asia/London high/low, previous-day high/low, and previous-day VAH/POC/VAL, and compare with `dr1bex_levels.csv`.
-- [ ] Session highs/lows should land within about 10 points. Known misfit: previous day low on 11 Dec (posted 25,882; our data says about 25,947). Leave it unexplained rather than bending the definition.
-- [ ] Value area depends on volume, and Dukascopy volume is not CME volume. Try RTH and full-session profiles, report the error, pick one, freeze it.
-- [ ] Leave out options and dark pool levels unless a free historical source exists. Say so in the write-up: many of his best trades used them.
+- [x] (2026-12-17, scripts/dr1bex_levels_check.py) Compute Asia/London high/low, previous-day high/low, and previous-day VAH/POC/VAL, and compare with `dr1bex_levels.csv`.
+- [x] (12 of 13 within 4 pts; Dec 8 London low 21 off; Dec 11 PDL misfit left alone) Session highs/lows should land within about 10 points. Known misfit: previous day low on 11 Dec (posted 25,882; our data says about 25,947). Leave it unexplained rather than bending the definition.
+- [x] (RTH mean |err| POC 29 / VAH 50 / VAL 42 pts vs full session 233 / 104 / 186. FROZEN 2026-12-17: previous day = RTH 09:30-16:00 ET; value area = RTH profile, 1-pt bins, bar volume spread over its range, 70%) Value area depends on volume, and Dukascopy volume is not CME volume. Try RTH and full-session profiles, report the error, pick one, freeze it.
+- [x] (left out; noted in brain/strategies/dr1bex.md) Leave out options and dark pool levels unless a free historical source exists. Say so in the write-up: many of his best trades used them.
 
 ## Step 3. Cheap test on data we already have
 
@@ -63,6 +63,8 @@ Pre-registered, 12 configs, no additions after seeing results:
 - Window: 09:30 to 11:00 ET. No entries from 2 minutes before a 10:00 release until 10:05.
 - Stop: beyond the level or bar extreme, whichever is further, plus buffer. Target: next level at least 1.5R away.
 - Grid: levels within 10 points needed {1, 2} × volume vs the same time of day {any, ≥2×, ≥3×} × stop buffer {2bp, 4bp}.
+
+**Step 3 result (2026-12-17):** 0 of 12 pass (brain/strategies/dr1bex.md, data/results_dr1bex.csv). Gross +0.05 to +0.09R but no better than random (−0.06 to +0.06R); net −0.25 to −0.54R on 6–9bp stops. Volume ≥2× almost never fires on Dukascopy tick volume (3–20 trades), ≥3× never.
 
 **Read the result correctly.** A fail is the expected outcome and says nothing about his real method, because the trigger is missing. A pass is suspicious: check for look-ahead first (the F57 lesson).
 
