@@ -1,0 +1,13 @@
+date,contract,time_et,aggressor,size,price,note
+2026-12-10,DEC,10:02,sell,501,26800,long stopped in the same 30s bar
+2026-12-11,DEC,09:30,sell,481,,first candle; low 26022
+2026-12-11,DEC,09:38,sell,412,25974,low 25965
+2026-12-11,DEC,09:42,sell,213,25987,time approximate ("a few minutes later")
+2026-12-11,DEC,10:14,buy,217,26169,high 26174
+2026-12-14,DEC,09:30,sell,232,26340,
+2026-12-14,DEC,09:46,buy,159,26700,time approximate (within 4 min before 09:49)
+2026-12-14,DEC,09:49,buy,133,26716,
+2026-12-15,MAR,09:30,buy,917,26502,first candle; closed 16 points under it
+2026-12-16,MAR,09:30,buy,137,26405,first candle; closed under it
+2026-12-16,MAR,10:02,sell,199,26230,
+2026-12-16,MAR,10:35,sell,311,26240,
