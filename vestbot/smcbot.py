@@ -99,9 +99,40 @@ class Bot:
                  f"risk/trade ${self.risk_usd:,.0f} | resumed {len(self.open_trades())} open")
         for s in SYMS:
             try:
+                self.recover(s)
+            except Exception as e:  # never block the start
+                self.log(int(time.time() * 1000), "error", f"recover {s}: {type(e).__name__}: {e}", loud=True)
+        for s in SYMS:
+            try:
                 self.adopt(s)
             except Exception as e:  # never block the start
                 self.log(int(time.time() * 1000), "error", f"adopt {s}: {type(e).__name__}: {e}", loud=True)
+
+    def recover(self, sym):
+        """Outage recovery for OPEN trades: walk the 1m bars the bot missed (after its last equity row) and close
+        each trade where its stop / target / 48h limit was actually hit, at that bar's time. Without this the first
+        live bar after a restart would close a stopped trade at the current price (2026-12-20: ETH short closed
+        at 1,531 for -3.3R although its 1,424 stop traded on Dec 17 10:31 = about -1R)."""
+        last = self.s.q("SELECT MAX(ts_ms) m FROM equity")[0]["m"]
+        if not last:
+            return
+        b = self.bars[sym]
+        gap = b[b.index > pd.to_datetime(last, unit="ms", utc=True).floor("min")]
+        for t in self.open_trades(sym):
+            side = t["side"]
+            opened = pd.to_datetime(t["opened_ms"], unit="ms", utc=True)
+            for ts, x in gap[gap.index > opened].iterrows():
+                ms = int(ts.timestamp() * 1000)
+                if (side > 0 and x["l"] <= t["stop"]) or (side < 0 and x["h"] >= t["stop"]):
+                    base = min(x["o"], t["stop"]) if side > 0 else max(x["o"], t["stop"])
+                    self.close(t, base * (1 - side * (HALF_SPREAD + STOP_SLIP)), ms, "stop (replayed after an outage)")
+                    break
+                if (side > 0 and x["h"] >= t["target"] * (1 + THROUGH)) or (side < 0 and x["l"] <= t["target"] * (1 - THROUGH)):
+                    self.close(t, t["target"], ms, "target (replayed after an outage)", fee=0.0)
+                    break
+                if ts - opened >= pd.Timedelta(minutes=HOLD_MIN):
+                    self.close(t, x["c"] * (1 - side * HALF_SPREAD), ms, "time 48h (replayed after an outage)")
+                    break
 
     def adopt(self, sym):
         """Outage recovery: replay the hourly scans of the last EXPIRE+HOLD window. A setup that is still

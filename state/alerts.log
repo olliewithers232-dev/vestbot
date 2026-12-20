@@ -14,3 +14,34 @@
 2026-12-17 03:28:38 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-17 01:01 UTC ~44,460.15 (noise-area check)
 2026-12-17 03:28:38 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-17 01:01 UTC ~1,371.30 (noise-area check)
 2026-12-17 09:28:26 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-17 09:01 UTC ~44,864.15 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED recycle_best BTC-PERP BUY at bar 12-20 13:29 UTC ~47,248.30 stop 47,012.06 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED recycle_best ETH-PERP BUY at bar 12-18 14:59 UTC ~1,461.68 stop 1,433.19 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED recycle_best ETH-PERP BUY at bar 12-20 13:29 UTC ~1,571.42 stop 1,557.56 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED acct500 BTC-PERP BUY at bar 12-20 13:29 UTC ~47,248.30 stop 47,012.06 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED acct500 ETH-PERP BUY at bar 12-18 14:59 UTC ~1,461.68 stop 1,433.19 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED acct500 ETH-PERP BUY at bar 12-20 13:29 UTC ~1,571.42 stop 1,557.56 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED orb_eth ETH-PERP BUY at bar 12-18 14:45 UTC ~1,471.81 stop 1,435.78 | ORB15: close 1,471.81 beyond range 1,435.78-1,467.82
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-17 16:01 UTC ~45,515.15 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-17 17:01 UTC ~45,866.75 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-17 23:01 UTC ~45,574.90 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-18 01:01 UTC ~45,297.30 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-18 02:01 UTC ~45,229.70 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-19 01:01 UTC ~46,400.90 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-19 18:01 UTC ~46,785.85 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-19 22:01 UTC ~47,187.65 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-18 01:01 UTC ~1,453.80 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-18 02:01 UTC ~1,449.87 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-18 16:01 UTC ~1,494.13 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-19 01:01 UTC ~1,549.09 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-19 15:01 UTC ~1,559.57 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED cascade_core BTC-PERP BUY at bar 12-20 13:29 UTC ~47,248.30 stop 47,012.06 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED cascade_core ETH-PERP BUY at bar 12-18 14:59 UTC ~1,461.68 stop 1,433.19 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED cascade_core ETH-PERP BUY at bar 12-20 13:29 UTC ~1,571.42 stop 1,557.56 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-20 15:29:42 UTC ALERT MISSED noise_ndx NDX-USD-PERP -> LONG at 12-18 16:31 UTC ~27,983.12 (noise-area check)
+2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker BTC-PERP LIMIT SELL @ 45,048.30 at 12-18 00:00 UTC stop 46,512.79 tp 40,654.82 | 1h swing/ifvg sweep -> breaker 45,048.30, stop 46,512.79 (depth 1.28 ATR), daily bias down
+2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker BTC-PERP LIMIT SELL @ 45,048.30 at 12-18 03:00 UTC stop 46,513.42 tp 40,652.93 | 1h swing/choch sweep -> breaker 45,048.30, stop 46,513.42 (depth 0.59 ATR), daily bias down
+2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker BTC-PERP LIMIT SELL @ 46,862.00 at 12-20 05:00 UTC stop 47,541.04 tp 44,824.89 | 1h swing/ifvg sweep -> breaker 46,862.00, stop 47,541.04 (depth 0.36 ATR), daily bias down
+2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker BTC-PERP LIMIT SELL @ 46,214.65 at 12-20 15:00 UTC stop 47,449.85 tp 42,509.04 | 1h swing/choch sweep -> breaker 46,214.65, stop 47,449.85 (depth 0.29 ATR), daily bias down
+2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker ETH-PERP LIMIT SELL @ 1,450.68 at 12-18 00:00 UTC stop 1,510.55 tp 1,271.10 | 1h swing/ifvg sweep -> breaker 1,450.68, stop 1,510.55 (depth 0.52 ATR), daily bias down
+2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker ETH-PERP LIMIT SELL @ 1,450.68 at 12-18 03:00 UTC stop 1,510.23 tp 1,272.06 | 1h swing/ifvg sweep -> breaker 1,450.68, stop 1,510.23 (depth 1.08 ATR), daily bias down
+2026-12-20 15:31:08 UTC ALERT noise_ndx froze (no update for 280627s) -> restarting it
