@@ -45,3 +45,4 @@
 2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker ETH-PERP LIMIT SELL @ 1,450.68 at 12-18 00:00 UTC stop 1,510.55 tp 1,271.10 | 1h swing/ifvg sweep -> breaker 1,450.68, stop 1,510.55 (depth 0.52 ATR), daily bias down
 2026-12-20 15:29:42 UTC ALERT MISSED smc_breaker ETH-PERP LIMIT SELL @ 1,450.68 at 12-18 03:00 UTC stop 1,510.23 tp 1,272.06 | 1h swing/ifvg sweep -> breaker 1,450.68, stop 1,510.23 (depth 1.08 ATR), daily bias down
 2026-12-20 15:31:08 UTC ALERT noise_ndx froze (no update for 280627s) -> restarting it
+2026-12-20 18:30:59 UTC ALERT noise_ndx froze (no update for 291419s) -> restarting it
