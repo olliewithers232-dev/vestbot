@@ -1,4 +1,4 @@
-# Paper status 2026-12-21 12:26 UTC
+# Paper status 2026-12-21 15:26 UTC
 
 | bot | running | equity | realized (current acct) | open | closed | wins | claims | accts bought | NET (claims - buys + realized) |
 |---|---|---|---|---|---|---|---|---|---|
@@ -12,4 +12,4 @@
 | cascade_core | yes | 5,000.00 | +0.00 | 0 | 0 | 0 | 0 ($0.00) | 0 ($-0.00) | **+0.00** |
 | noise_ndx | yes | 5,000.00 | +0.00 | 0 | 0 | 0 | 0 ($0.00) | 0 ($-0.00) | **+0.00** |
 | cascade_trend | yes | 5,000.00 | +0.00 | 0 | 0 | 0 | 0 ($0.00) | 0 ($-0.00) | **+0.00** |
-| smc_breaker | yes | 5,056.62 | -50.67 | 1 | 1 | 0 | 0 ($0.00) | 0 ($-0.00) | **-50.67** |
+| smc_breaker | yes | 5,080.14 | -50.67 | 1 | 1 | 0 | 0 ($0.00) | 0 ($-0.00) | **-50.67** |
