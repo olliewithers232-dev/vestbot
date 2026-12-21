@@ -35,3 +35,4 @@ data/exec_trades.parquet
 data/tweezer_run.log
 data/random_*.parquet
 data/random_run.log
+state/combo.json
