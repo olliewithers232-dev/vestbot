@@ -52,3 +52,6 @@
 2026-12-21 03:28:57 UTC ALERT MISSED noise_mom BTC-PERP -> SHORT at 12-21 03:01 UTC ~45,621.90 (noise-area check)
 2026-12-21 03:28:57 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 12-21 01:01 UTC ~1,521.84 (noise-area check)
 2026-12-21 06:28:58 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-21 06:01 UTC ~45,741.70 (noise-area check)
+2026-12-21 09:28:52 UTC ALERT MISSED noise_mom BTC-PERP -> SHORT at 12-21 09:01 UTC ~45,367.90 (noise-area check)
+2026-12-21 09:28:52 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-21 07:01 UTC ~1,519.13 (noise-area check)
+2026-12-21 09:28:52 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 12-21 09:01 UTC ~1,494.09 (noise-area check)
