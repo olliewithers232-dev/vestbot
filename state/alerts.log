@@ -58,3 +58,9 @@
 2026-12-21 18:28:52 UTC ALERT MISSED orb_eth ETH-PERP BUY at bar 12-21 16:46 UTC ~1,484.89 stop 1,469.26 | ORB15: close 1,484.89 beyond range 1,469.26-1,483.86
 2026-12-21 18:28:52 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-21 17:01 UTC ~45,252.75 (noise-area check)
 2026-12-21 18:28:52 UTC ALERT MISSED noise_mom BTC-PERP -> SHORT at 12-21 18:01 UTC ~44,872.05 (noise-area check)
+2026-12-22 06:29:05 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-22 04:01 UTC ~45,852.15 (noise-area check)
+2026-12-22 06:29:05 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-22 05:01 UTC ~45,601.90 (noise-area check)
+2026-12-22 06:29:05 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-22 04:01 UTC ~1,508.04 (noise-area check)
+2026-12-22 06:29:05 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-22 05:01 UTC ~1,491.51 (noise-area check)
+2026-12-22 06:29:05 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 12-22 06:01 UTC ~1,459.25 (noise-area check)
+2026-12-22 06:29:05 UTC ALERT MISSED smc_breaker BTC-PERP LIMIT SELL @ 44,915.25 at 12-22 06:00 UTC stop 45,950.96 tp 41,808.13 | 1h htf/ifvg sweep -> breaker 44,915.25, stop 45,950.96 (depth 1.72 ATR), daily bias down
