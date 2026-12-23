@@ -187,6 +187,7 @@ Automated, mostly hands-off trading of liquidity-sweep reversals on Vest Markets
 - **User instruction (2026-12-14): research Vest funded accounts fully BEFORE further strategy work.**
 
 ## Status / next steps
+(2026-12-23 03:35 UTC) smcbot fix: a resting limit that survived one restart was skipped by adopt() after the next restart (its key already existed in signals), so a fill during a later outage was lost. Now an "order resting" key is re-checked on every start and its status updated. First use: the ETH buy limit 1,514.73 (Dec 22 21:00 scan, adopted as resting at 00:27) had filled at 02:04 during the next outage, and is now an open trade. SMC paper so far: 5 closed trades, +$229 (two +3R targets, +0.62R, two −1R).
 (2026-12-20 15:35 UTC) The session sat idle Dec 17 09:33 → Dec 20 15:25 (26 scheduled runs queued; one combined run done). BUG FIXED in smcbot: an open trade whose stop traded during an outage was closed at the first post-restart price (ETH short closed at 1,531.21 = −3.30R / −$164.74, although its 1,424.41 stop traded Dec 17 10:31 UTC). New `recover()` replays the missed 1m bars for open trades at start; trade 1 was corrected in the db to the real stop fill (1,424.91, −$50.67, −1.01R), with a CORRECTION event. No other bot had open trades. The other bots (paper.py engine, noisebot) still manage open trades from the next live bar only: a known gap; forward.py remains the reliable record.
 Forward record Dec 14–20 (Vest prices, all small samples):
 - cascade: 4 trades, −1.73R; cascade_trend: 1 trade, −1.04R;

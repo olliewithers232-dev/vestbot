@@ -145,8 +145,9 @@ class Bot:
         hours = pd.date_range((now - pd.Timedelta(minutes=EXPIRE_MIN + HOLD_MIN)).ceil("h"), b.index[-1].floor("h"), freq="1h")
         for h in hours:
             key = f"{sym}|smc|{h:%Y-%m-%dT%H:%M}"
-            if self.s.q("SELECT 1 FROM signals WHERE key=?", (key,)):
-                continue
+            prev = self.s.q("SELECT status FROM signals WHERE key=?", (key,))
+            if prev and prev[0]["status"] != "order resting":
+                continue   # already filled / expired / cancelled; a still-resting order is re-checked (fixed 2026-12-23)
             w = b[(b.index < h) & (b.index >= h - pd.Timedelta(days=WARM_DAYS))]
             if len(w) < 1440 * 20:
                 continue
@@ -182,6 +183,8 @@ class Bot:
                      " VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
                      (int(h.timestamp() * 1000), sym, key, side, o["stop"], o["target"], HOLD_MIN, o["reason"], o["limit"], qty,
                       "order resting" if state == "pending" else state, "replayed after an outage"))
+            if prev and state != "pending":
+                self.s.x("UPDATE signals SET status=? WHERE key=?", ("filled" if state in ("open", "closed during outage") else state, key))
             nowms = int(time.time() * 1000)
             if state == "pending":
                 o |= dict(key=key, qty=qty, expires=int((h + pd.Timedelta(minutes=EXPIRE_MIN)).timestamp() * 1000))
