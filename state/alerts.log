@@ -80,3 +80,5 @@
 2026-12-23 09:29:06 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-23 07:01 UTC ~1,526.31 (noise-area check)
 2026-12-23 09:29:06 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 12-23 09:01 UTC ~1,522.33 (noise-area check)
 2026-12-23 09:33:16 UTC ALERT TRADE smc_breaker: closed SHORT BTC-PERP @ 45,448.27 (time 48h (replayed after an outage) | VOID: overlapped open trade 2 (one position per coin); adopt bug fixed 2026-12-23) +0.62R
+2026-12-23 12:29:03 UTC ALERT MISSED noise_mom BTC-PERP -> SHORT at 12-23 10:01 UTC ~47,028.05 (noise-area check)
+2026-12-23 12:29:03 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-23 11:01 UTC ~47,243.65 (noise-area check)
