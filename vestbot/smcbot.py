@@ -142,7 +142,13 @@ class Bot:
             return
         b = self.bars[sym]
         now = pd.Timestamp.now(tz="UTC")
-        hours = pd.date_range((now - pd.Timedelta(minutes=EXPIRE_MIN + HOLD_MIN)).ceil("h"), b.index[-1].floor("h"), freq="1h")
+        start = now - pd.Timedelta(minutes=EXPIRE_MIN + HOLD_MIN)
+        # one position per coin back then too: no setup before the last trade on this coin was closed (fixed 2026-12-23;
+        # trade 3 had been adopted while trade 2 was still open)
+        last_exit = self.s.q("SELECT MAX(exit_ms) m FROM trades WHERE symbol=? AND status='closed'", (sym,))[0]["m"]
+        if last_exit:
+            start = max(start, pd.to_datetime(last_exit, unit="ms", utc=True))
+        hours = pd.date_range(start.ceil("h"), b.index[-1].floor("h"), freq="1h")
         for h in hours:
             key = f"{sym}|smc|{h:%Y-%m-%dT%H:%M}"
             prev = self.s.q("SELECT status FROM signals WHERE key=?", (key,))

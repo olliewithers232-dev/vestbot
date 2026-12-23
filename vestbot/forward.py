@@ -87,25 +87,71 @@ def run() -> pd.DataFrame:
             if x != 0:
                 rows.append(dict(strat="noiseN", sym="NDX-USD-PERP", time=pd.Timestamp(d).tz_localize("America/New_York").tz_convert("UTC") + pd.Timedelta(hours=6, minutes=29),
                                  side=0, value=100 * x, unit="%/session@1x"))
-    # SMC breaker (rolling hourly detection exactly as the live bot, then honest limit fills)
+    # SMC breaker: hourly detection exactly as the live bot AND its lifecycle (fixed 2026-12-23): one resting
+    # order or open position per coin, no new scan while busy; fill only on trade-through; cancel if the target
+    # trades first or after 12 h; stop (gap -> the bar open), 3R target, 48 h limit; maker entry, taker exit.
     from . import smcbot as SB
+    smc_first = {}
     for sym in ("BTC-PERP", "ETH-PERP"):
         df = data[sym]
         t0 = max(pd.Timestamp(START["smc"], tz="UTC"), df.index[0] + pd.Timedelta(days=SB.WARM_DAYS))
-        orders = []
+        smc_first[sym] = t0
+        O, H, L, C = (df[x].to_numpy() for x in ("o", "h", "l", "c"))
+        busy_until = t0
         for h in pd.date_range(t0.ceil("h"), df.index[-1].floor("h"), freq="1h"):
+            if h < busy_until:
+                continue
             w = df[(df.index < h) & (df.index >= h - pd.Timedelta(days=SB.WARM_DAYS))]
-            for o in SB.detect(w, h)[:1]:
-                orders.append(dict(idx=int(df.index.searchsorted(h)), side=o["side"], limit=o["limit"], stop=o["stop"], tgt=o["target"]))
-        if orders:
-            tr = B.simulate_limit(df, pd.DataFrame(orders), expire=SB.EXPIRE_MIN, max_bars=SB.HOLD_MIN, costs=k)
-            tr = tr[tr.filled]
-            tr = _closed(df, tr)
-            rows += [dict(strat="smc", sym=sym, time=t, side=s, value=r, unit="R") for t, s, r in zip(tr.time, tr.side, tr.r)]
+            found = SB.detect(w, h)
+            if not found:
+                continue
+            o = found[0]
+            side, lim, stop, tgt = o["side"], o["limit"], o["stop"], o["target"]
+            i0 = int(df.index.searchsorted(h))
+            fill, end = None, None
+            for j in range(i0, min(i0 + SB.EXPIRE_MIN, len(df))):
+                if (side > 0 and L[j] <= lim * (1 - SB.THROUGH)) or (side < 0 and H[j] >= lim * (1 + SB.THROUGH)):
+                    fill = j
+                    break
+                if (side > 0 and H[j] >= tgt) or (side < 0 and L[j] <= tgt):
+                    end = j
+                    break
+            if fill is None:
+                if end is None and i0 + SB.EXPIRE_MIN >= len(df):
+                    busy_until = df.index[-1] + pd.Timedelta(minutes=1)   # still resting at the data end
+                else:
+                    busy_until = df.index[min(end if end is not None else i0 + SB.EXPIRE_MIN, len(df) - 1)]
+                continue
+            risk = abs(lim - stop)
+            res = None
+            for j in range(fill, min(fill + SB.HOLD_MIN, len(df))):
+                if (side > 0 and L[j] <= stop) or (side < 0 and H[j] >= stop):
+                    base = stop if j == fill else (min(O[j], stop) if side > 0 else max(O[j], stop))
+                    px = base * (1 - side * (SB.HALF_SPREAD + SB.STOP_SLIP))
+                    res = (j, (side * (px - lim) - SB.TAKER * px) / risk)
+                    break
+                if j > fill and ((side > 0 and H[j] >= tgt * (1 + SB.THROUGH)) or (side < 0 and L[j] <= tgt * (1 - SB.THROUGH))):
+                    res = (j, side * (tgt - lim) / risk)
+                    break
+            if res is None:
+                if fill + SB.HOLD_MIN >= len(df):
+                    busy_until = df.index[-1] + pd.Timedelta(minutes=1)   # still open at the data end
+                    continue
+                j = fill + SB.HOLD_MIN
+                px = C[j] * (1 - side * SB.HALF_SPREAD)
+                res = (j, (side * (px - lim) - SB.TAKER * px) / risk)
+            busy_until = df.index[res[0]]
+            rows.append(dict(strat="smc", sym=sym, time=df.index[fill], side=side, value=res[1], unit="R"))
     new = pd.DataFrame(rows)
     if len(new):
         new = new[[t >= pd.Timestamp(START[s], tz="UTC") for s, t in zip(new.strat, new.time)]]
     old = pd.read_csv(OUT, parse_dates=["time"]) if OUT.exists() else pd.DataFrame()
+    if len(old):
+        old["time"] = pd.to_datetime(old["time"], utc=True)
+        # SMC rows inside the window just replayed are replaced (the replay method changed on 2026-12-23)
+        first = min(smc_first.values()) if smc_first else None
+        if first is not None:
+            old = old[~((old.strat == "smc") & (old.time >= first))]
     allr = pd.concat([old, new]) if len(old) else new
     if len(allr):
         allr["time"] = pd.to_datetime(allr["time"], utc=True)
