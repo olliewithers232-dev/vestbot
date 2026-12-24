@@ -99,3 +99,5 @@
 2026-12-24 15:28:53 UTC ALERT MISSED cascade_core BTC-PERP BUY at bar 12-24 14:59 UTC ~49,055.80 stop 48,810.52 | cascade: 30m candle body>2.0xATR, vol>5.0x median
 2026-12-24 15:28:53 UTC ALERT MISSED cascade_trend BTC-PERP BUY at bar 12-24 14:59 UTC ~49,055.80 stop 48,810.52 | cascade: 30m candle body>2.0xATR, vol>5.0x median
 2026-12-24 18:31:14 UTC ALERT noise_ndx froze (no update for 10574s) -> restarting it
+2026-12-24 21:29:08 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-24 19:01 UTC ~1,545.84 (noise-area check)
+2026-12-24 21:31:16 UTC ALERT noise_ndx froze (no update for 21376s) -> restarting it
