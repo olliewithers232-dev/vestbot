@@ -98,3 +98,4 @@
 2026-12-24 15:28:53 UTC ALERT MISSED orb_eth ETH-PERP BUY at bar 12-24 14:45 UTC ~1,570.07 stop 1,556.29 | ORB15: close 1,570.07 beyond range 1,556.29-1,567.74
 2026-12-24 15:28:53 UTC ALERT MISSED cascade_core BTC-PERP BUY at bar 12-24 14:59 UTC ~49,055.80 stop 48,810.52 | cascade: 30m candle body>2.0xATR, vol>5.0x median
 2026-12-24 15:28:53 UTC ALERT MISSED cascade_trend BTC-PERP BUY at bar 12-24 14:59 UTC ~49,055.80 stop 48,810.52 | cascade: 30m candle body>2.0xATR, vol>5.0x median
+2026-12-24 18:31:14 UTC ALERT noise_ndx froze (no update for 10574s) -> restarting it
