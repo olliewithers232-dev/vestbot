@@ -103,3 +103,4 @@
 2026-12-24 21:31:16 UTC ALERT noise_ndx froze (no update for 21376s) -> restarting it
 2026-12-25 00:31:15 UTC ALERT noise_ndx froze (no update for 32174s) -> restarting it
 2026-12-25 03:30:48 UTC ALERT noise_ndx froze (no update for 42948s) -> restarting it
+2026-12-25 03:31:49 UTC ALERT TRADE smc_breaker: closed LONG ETH-PERP @ 1,570.13 (time 48h (replayed after an outage) | VOID: setup scanned 21:00 while trade 5 was open until 22:03 (one position per coin); adopted before the 2026-12-23 fix) +0.78R
