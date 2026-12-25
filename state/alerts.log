@@ -109,3 +109,6 @@
 2026-12-25 09:28:59 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-25 09:01 UTC ~1,593.60 (noise-area check)
 2026-12-25 09:31:09 UTC ALERT noise_ndx froze (no update for 64569s) -> restarting it
 2026-12-25 12:31:09 UTC ALERT noise_ndx froze (no update for 75368s) -> restarting it
+2026-12-25 15:28:41 UTC ALERT MISSED orb_eth ETH-PERP SELL at bar 12-25 14:57 UTC ~1,574.99 stop 1,588.15 | ORB15: close 1,574.99 beyond range 1,575.02-1,588.15
+2026-12-25 15:28:41 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-25 14:01 UTC ~49,766.70 (noise-area check)
+2026-12-25 15:28:41 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-25 14:01 UTC ~1,589.12 (noise-area check)
