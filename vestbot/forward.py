@@ -90,15 +90,30 @@ def run() -> pd.DataFrame:
     # SMC breaker: hourly detection exactly as the live bot AND its lifecycle (fixed 2026-12-23): one resting
     # order or open position per coin, no new scan while busy; fill only on trade-through; cancel if the target
     # trades first or after 12 h; stop (gap -> the bar open), 3R target, 48 h limit; maker entry, taker exit.
+    # Vest keeps ~4 weeks of 1m bars, so the replay cannot restart from go-live each run. state/forward_smc.json
+    # keeps a per-coin cursor: everything before it is settled (rows kept as they are) and the coin was flat there.
+    # Each run resumes from the cursor (fixed 2026-12-25; before, a rolling start dropped open-trade state).
     from . import smcbot as SB
+    import json
+    cur_path = OUT.parent / "forward_smc.json"
+    cursor = json.loads(cur_path.read_text()) if cur_path.exists() else {}
     smc_first = {}
     for sym in ("BTC-PERP", "ETH-PERP"):
         df = data[sym]
-        t0 = max(pd.Timestamp(START["smc"], tz="UTC"), df.index[0] + pd.Timedelta(days=SB.WARM_DAYS))
+        warm_ok = df.index[0] + pd.Timedelta(days=SB.WARM_DAYS)
+        t0 = pd.Timestamp(cursor[sym]) if sym in cursor else max(pd.Timestamp(START["smc"], tz="UTC"), warm_ok)
+        if t0 < warm_ok:
+            print(f"  WARNING smc {sym}: cursor {t0} is older than the bars allow; resuming at {warm_ok} (gap not replayed)")
+            t0 = warm_ok
         smc_first[sym] = t0
         O, H, L, C = (df[x].to_numpy() for x in ("o", "h", "l", "c"))
         busy_until = t0
+        settled, pending = t0, False
         for h in pd.date_range(t0.ceil("h"), df.index[-1].floor("h"), freq="1h"):
+            if pending:
+                break
+            if h >= busy_until:
+                settled = h          # flat at h, and all before h is final
             if h < busy_until:
                 continue
             w = df[(df.index < h) & (df.index >= h - pd.Timedelta(days=SB.WARM_DAYS))]
@@ -119,6 +134,7 @@ def run() -> pd.DataFrame:
             if fill is None:
                 if end is None and i0 + SB.EXPIRE_MIN >= len(df):
                     busy_until = df.index[-1] + pd.Timedelta(minutes=1)   # still resting at the data end
+                    pending = True
                 else:
                     busy_until = df.index[min(end if end is not None else i0 + SB.EXPIRE_MIN, len(df) - 1)]
                 continue
@@ -136,12 +152,17 @@ def run() -> pd.DataFrame:
             if res is None:
                 if fill + SB.HOLD_MIN >= len(df):
                     busy_until = df.index[-1] + pd.Timedelta(minutes=1)   # still open at the data end
+                    pending = True
                     continue
                 j = fill + SB.HOLD_MIN
                 px = C[j] * (1 - side * SB.HALF_SPREAD)
                 res = (j, (side * (px - lim) - SB.TAKER * px) / risk)
             busy_until = df.index[res[0]]
             rows.append(dict(strat="smc", sym=sym, time=df.index[fill], side=side, value=res[1], unit="R"))
+        if not pending and busy_until <= df.index[-1]:
+            settled = max(settled, busy_until)
+        cursor[sym] = str(settled)
+    cur_path.write_text(json.dumps(cursor, indent=1))
     new = pd.DataFrame(rows)
     if len(new):
         new = new[[t >= pd.Timestamp(START[s], tz="UTC") for s, t in zip(new.strat, new.time)]]
@@ -149,9 +170,8 @@ def run() -> pd.DataFrame:
     if len(old):
         old["time"] = pd.to_datetime(old["time"], utc=True)
         # SMC rows inside the window just replayed are replaced (the replay method changed on 2026-12-23)
-        first = min(smc_first.values()) if smc_first else None
-        if first is not None:
-            old = old[~((old.strat == "smc") & (old.time >= first))]
+        for sym, first in smc_first.items():
+            old = old[~((old.strat == "smc") & (old.sym == sym) & (old.time >= first))]
     allr = pd.concat([old, new]) if len(old) else new
     if len(allr):
         allr["time"] = pd.to_datetime(allr["time"], utc=True)
