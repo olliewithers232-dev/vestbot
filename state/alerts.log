@@ -105,3 +105,6 @@
 2026-12-25 03:30:48 UTC ALERT noise_ndx froze (no update for 42948s) -> restarting it
 2026-12-25 03:31:49 UTC ALERT TRADE smc_breaker: closed LONG ETH-PERP @ 1,570.13 (time 48h (replayed after an outage) | VOID: setup scanned 21:00 while trade 5 was open until 22:03 (one position per coin); adopted before the 2026-12-23 fix) +0.78R
 2026-12-25 06:31:26 UTC ALERT noise_ndx froze (no update for 53785s) -> restarting it
+2026-12-25 09:28:59 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-25 09:01 UTC ~50,031.20 (noise-area check)
+2026-12-25 09:28:59 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-25 09:01 UTC ~1,593.60 (noise-area check)
+2026-12-25 09:31:09 UTC ALERT noise_ndx froze (no update for 64569s) -> restarting it
