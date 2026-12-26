@@ -120,3 +120,5 @@
 2026-12-26 03:32:04 UTC ALERT TRADE smc_breaker: [exit] ETH-PERP closed @ 1,572.01 (time (48h)) pnl +46.50 (+0.93R)
 2026-12-26 03:32:04 UTC ALERT TRADE smc_breaker: closed LONG ETH-PERP @ 1,572.01 (time (48h)) +0.93R
 2026-12-26 03:34:04 UTC ALERT TRADE smc_breaker: closed LONG ETH-PERP @ 1,572.01 (VOID: adopted from the 12-24 02:00 scan using a truncated 23-day window; with the full 25-day window there is no setup (bar-loading bug fixed 2026-12-26)) +0.93R
+2026-12-26 06:28:37 UTC ALERT MISSED noise_mom BTC-PERP -> SHORT at 12-26 04:01 UTC ~49,059.65 (noise-area check)
+2026-12-26 06:28:37 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 12-26 04:01 UTC ~1,563.33 (noise-area check)
