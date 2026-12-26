@@ -126,3 +126,4 @@
 2026-12-26 09:29:03 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-26 08:01 UTC ~49,227.45 (noise-area check)
 2026-12-26 09:29:03 UTC ALERT MISSED noise_mom BTC-PERP -> SHORT at 12-26 09:01 UTC ~49,114.30 (noise-area check)
 2026-12-26 09:29:03 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-26 08:01 UTC ~1,567.46 (noise-area check)
+2026-12-26 09:31:16 UTC ALERT noise_ndx froze (no update for 150976s) -> restarting it
