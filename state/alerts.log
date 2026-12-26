@@ -131,3 +131,4 @@
 2026-12-26 12:29:04 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 12-26 10:01 UTC ~1,558.63 (noise-area check)
 2026-12-26 12:29:04 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-26 11:01 UTC ~1,573.06 (noise-area check)
 2026-12-26 12:31:17 UTC ALERT noise_ndx froze (no update for 161777s) -> restarting it
+2026-12-26 15:29:00 UTC ALERT MISSED smc_breaker BTC-PERP LIMIT BUY @ 49,282.50 at 12-26 14:00 UTC stop 48,579.67 tp 51,390.98 | 1h swing/ifvg sweep -> breaker 49,282.50, stop 48,579.67 (depth 0.22 ATR), daily bias up
