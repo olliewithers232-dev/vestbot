@@ -89,7 +89,10 @@ class Bot:
         self.dec = {s: int(mk.loc[s, "size_dec"]) for s in SYMS}
         self.bars, self.last_closed, self.orders = {}, {}, {}
         for s in SYMS:
-            h = vest.klines_history(s, "1m", start_ms=int((time.time() - WARM_DAYS * 86400) * 1000))
+            # enough history for adopt(): its oldest scan (EXPIRE_MIN + HOLD_MIN back) needs a full WARM_DAYS window
+            # (fixed 2026-12-26: with only WARM_DAYS loaded, adopted scans saw a shorter window -> trade 7)
+            back_days = WARM_DAYS + (EXPIRE_MIN + HOLD_MIN) / 1440 + 1
+            h = vest.klines_history(s, "1m", start_ms=int((time.time() - back_days * 86400) * 1000))
             h.index = pd.to_datetime(h["ts"], unit="ms", utc=True)
             h = h[~h.index.duplicated()].sort_index()
             self.bars[s] = h[["o", "h", "l", "c", "v"]].copy()

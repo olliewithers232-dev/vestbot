@@ -116,3 +116,7 @@
 2026-12-25 18:30:52 UTC ALERT noise_ndx froze (no update for 96952s) -> restarting it
 2026-12-25 21:30:50 UTC ALERT noise_ndx froze (no update for 107750s) -> restarting it
 2026-12-26 00:30:57 UTC ALERT noise_ndx froze (no update for 118556s) -> restarting it
+2026-12-26 03:31:04 UTC ALERT noise_ndx froze (no update for 129364s) -> restarting it
+2026-12-26 03:32:04 UTC ALERT TRADE smc_breaker: [exit] ETH-PERP closed @ 1,572.01 (time (48h)) pnl +46.50 (+0.93R)
+2026-12-26 03:32:04 UTC ALERT TRADE smc_breaker: closed LONG ETH-PERP @ 1,572.01 (time (48h)) +0.93R
+2026-12-26 03:34:04 UTC ALERT TRADE smc_breaker: closed LONG ETH-PERP @ 1,572.01 (VOID: adopted from the 12-24 02:00 scan using a truncated 23-day window; with the full 25-day window there is no setup (bar-loading bug fixed 2026-12-26)) +0.93R
