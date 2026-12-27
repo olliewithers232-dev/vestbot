@@ -7,6 +7,7 @@ Run: python -m vestbot.forward
 """
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
@@ -166,9 +167,19 @@ def run() -> pd.DataFrame:
     new = pd.DataFrame(rows)
     if len(new):
         new = new[[t >= pd.Timestamp(START[s], tz="UTC") for s, t in zip(new.strat, new.time)]]
+    # Freeze (fixed 2026-12-27): rolling stats shift as the oldest bars drop out of Vest's ~4-week window, so old
+    # signals can move by a bar and duplicate. Rows older than 2 days before the previous run's data end (longer
+    # than any hold) stay exactly as first recorded; only newer rows are (re)computed. SMC has its own cursor.
+    fz_path = OUT.parent / "forward_freeze.json"
+    data_end = min(d.index[-1] for d in data.values())
+    freeze = pd.Timestamp(json.loads(fz_path.read_text())["data_end"]) - pd.Timedelta(days=2) if fz_path.exists() else None
+    if freeze is not None and len(new):
+        new = new[(new.strat == "smc") | (new.time >= freeze)]
     old = pd.read_csv(OUT, parse_dates=["time"]) if OUT.exists() else pd.DataFrame()
     if len(old):
         old["time"] = pd.to_datetime(old["time"], utc=True)
+        if freeze is not None:
+            old = old[(old.strat == "smc") | (old.time < freeze)]
         # SMC rows inside the window just replayed are replaced (the replay method changed on 2026-12-23)
         for sym, first in smc_first.items():
             old = old[~((old.strat == "smc") & (old.sym == sym) & (old.time >= first))]
@@ -178,6 +189,7 @@ def run() -> pd.DataFrame:
         allr = allr.drop_duplicates(["strat", "sym", "time"], keep="last").sort_values("time")
         OUT.parent.mkdir(exist_ok=True)
         allr.to_csv(OUT, index=False)
+    fz_path.write_text(json.dumps({"data_end": str(data_end)}))
     return allr
 
 
