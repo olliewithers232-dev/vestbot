@@ -481,6 +481,36 @@ class Engine:
         df.index = pd.to_datetime(df["ts"], unit="ms", utc=True)
         self.bars[symbol] = df[["ts", "o", "h", "l", "c", "v"]].sort_index()
 
+    def recover(self, symbol: str):
+        """Outage recovery for an OPEN position (added 2026-12-28): walk the closed 1m bars after the last equity
+        row and close where the stop / target / max-hold time was actually reached, at that bar's time. Without
+        this the first tick after a restart closes it at the current price (orb_eth trade 1, Dec 28: time exit due
+        21:00 but closed at the 21:26 restart price, +1.46R instead of +0.80R). Stop wins a bar that hits both."""
+        p, df = self.acct.positions.get(symbol), self.bars.get(symbol)
+        if not p or df is None or not len(df):
+            return
+        last = self.store.q("SELECT MAX(ts_ms) m FROM equity")[0]["m"] or 0
+        side, stop, tgt = p["side"], p["stop"], p["target"]
+        hs = 0.00005
+        start = max(int(last), int(p["opened_ms"])) // MIN * MIN
+        for ts, o, h, l in zip(df["ts"].to_numpy(), df["o"].to_numpy(), df["h"].to_numpy(), df["l"].to_numpy()):
+            ts = int(ts)
+            if ts <= start - MIN:
+                continue
+            if ts - (p["opened_ms"] // MIN * MIN) >= p["max_minutes"] * MIN:
+                self.close_position(symbol, "time (replayed after an outage)", ts, px=o * (1 - side * hs))
+                return
+            if ts < start:
+                continue
+            if (side > 0 and l <= stop) or (side < 0 and h >= stop):
+                base = min(o, stop) if side > 0 else max(o, stop)
+                self.close_position(symbol, "stop (replayed after an outage)", ts + MIN - 1,
+                                    px=base * (1 - side * (hs + 0.0003)))
+                return
+            if tgt and ((side > 0 and h > tgt) or (side < 0 and l < tgt)):
+                self.close_position(symbol, "target (replayed after an outage)", ts + MIN - 1, px=tgt, maker=True)
+                return
+
     def on_kline(self, symbol: str, data: dict, now_ms: int) -> bool:
         """Returns True when a new closed bar was appended (and the strategy ran)."""
         prev = data.get("previous")
@@ -830,6 +860,7 @@ def run(symbols: list[str], strategy_name: str = "or", market: str = "auto", ris
     for s in symbols:
         df = warmup_frame(s, warmup_days)
         eng.warmup(s, df)
+        eng.recover(s)
         eng.echo(f"warmup {s}: {len(df)} bars {_utc(int(df['ts'].iloc[0]))} .. {_utc(int(df['ts'].iloc[-1]))}"
                  f" | open now: {cal.market_open(specs[s], int(time.time() * 1000))}"
                  f" | blackout: {cal.blackout(specs[s], int(time.time() * 1000))}")
