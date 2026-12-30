@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import argparse
 import time
+from pathlib import Path
 
 import pandas as pd
 
+ROOT = Path(__file__).resolve().parent.parent
 MAX_GAP_S = 3 * 86400
 
 
@@ -55,12 +57,25 @@ def replay(bots: list[dict], since_s: float, until_s: float | None = None,
     for bot in bots:
         if bot.get("module") == "vestbot.smcbot":
             from .smcbot import SYMS as SS, WARM_DAYS, detect
+            # one position per coin, as the bot (fixed 2026-12-30): no alert while an earlier trade on the coin is open,
+            # and only the first setup of an hour (the one the bot would use)
+            import sqlite3
+            busy = {}
+            try:
+                con = sqlite3.connect(str(ROOT / "data" / "paper_smc.db"), timeout=10)
+                for sym_, op in con.execute("SELECT symbol, MIN(opened_ms) FROM trades WHERE status='open' GROUP BY symbol"):
+                    busy[sym_] = pd.Timestamp(op, unit="ms", tz="UTC")
+                con.close()
+            except Exception:
+                pass
             for sym in SS:
                 df = _bars(sym, int((since_s - WARM_DAYS * 86400) * 1000), int(until_s * 1000))
                 for h in pd.date_range(pd.Timestamp(since_s, unit="s", tz="UTC").ceil("h"),
                                        pd.Timestamp(until_s, unit="s", tz="UTC").floor("h"), freq="1h"):
+                    if sym in busy and busy[sym] < h:
+                        continue
                     w = df[(df.index < h) & (df.index >= h - pd.Timedelta(days=WARM_DAYS))]
-                    for o in detect(w, h):
+                    for o in detect(w, h)[:1]:
                         out.append(f"{bot['name']} {sym} LIMIT {'BUY' if o['side'] > 0 else 'SELL'} @ {o['limit']:,.2f} "
                                    f"at {h:%m-%d %H:%M} UTC stop {o['stop']:,.2f} tp {o['target']:,.2f} | {o['reason']}")
             continue
