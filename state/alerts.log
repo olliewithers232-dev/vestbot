@@ -177,3 +177,5 @@
 2026-12-30 21:29:16 UTC ALERT MISSED noise_ndx NDX-USD-PERP -> SHORT at 12-30 19:01 UTC ~27,765.75 (noise-area check)
 2026-12-31 00:28:51 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-30 23:01 UTC ~49,761.40 (noise-area check)
 2026-12-31 00:28:51 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-30 23:01 UTC ~1,583.89 (noise-area check)
+2026-12-31 03:28:52 UTC ALERT MISSED noise_mom BTC-PERP -> LONG at 12-31 01:01 UTC ~51,496.20 (noise-area check)
+2026-12-31 03:28:52 UTC ALERT MISSED noise_mom ETH-PERP -> LONG at 12-31 01:01 UTC ~1,650.01 (noise-area check)
