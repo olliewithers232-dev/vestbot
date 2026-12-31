@@ -179,7 +179,15 @@ def run() -> pd.DataFrame:
     if len(old):
         old["time"] = pd.to_datetime(old["time"], utc=True)
         if freeze is not None:
-            old = old[(old.strat == "smc") | (old.time < freeze)]
+            # in the recomputed window an old row goes only if the new run has a row for the same strategy and
+            # symbol within 5 min (same trade, possibly shifted a bar); otherwise it stays, so one bad fetch cannot
+            # delete good rows (2026-12-31: a short NDX fetch dropped the Dec 30 session)
+            def _replaced(r):
+                if r.strat == "smc" or r.time < freeze or not len(new):
+                    return False
+                m = new[(new.strat == r.strat) & (new.sym == r.sym)]
+                return bool(len(m)) and bool(((m.time - r.time).abs() <= pd.Timedelta(minutes=5)).any())
+            old = old[[not _replaced(r) for r in old.itertuples()]]
         # SMC rows inside the window just replayed are replaced (the replay method changed on 2026-12-23)
         for sym, first in smc_first.items():
             old = old[~((old.strat == "smc") & (old.sym == sym) & (old.time >= first))]
