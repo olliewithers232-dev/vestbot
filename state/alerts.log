@@ -184,3 +184,5 @@
 2026-12-31 15:28:48 UTC ALERT MISSED orb_eth ETH-PERP SELL at bar 12-31 14:47 UTC ~1,638.43 stop 1,651.82 | ORB15: close 1,638.43 beyond range 1,639.85-1,651.82
 2026-12-31 15:28:48 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 12-31 15:01 UTC ~50,719.30 (noise-area check)
 2026-12-31 15:28:48 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 12-31 15:01 UTC ~1,633.59 (noise-area check)
+2026-12-31 15:31:00 UTC ALERT TRADE noise_ndx: [fill] 2026-12-31 15:31:00 UTC NOISE NDX-USD-PERP: SELL 0.1816 @ ~27,530.95 (market) | exit at a check if price crosses back past the band/VWAP, or at the session end | NDX-USD-PERP 15:30 check: close 27,534.25 | band 27,567.43 .. 27,963.13 (sigma 0.58%) | VWAP 27,626.48 | pos +0
+2026-12-31 15:31:00 UTC ALERT TRADE noise_ndx: opened SHORT NDX-USD-PERP @ 27,530.95
