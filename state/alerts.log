@@ -189,3 +189,4 @@
 2026-12-31 21:28:47 UTC ALERT MISSED tom_idx SPX-USD-PERP BUY at bar 12-31 20:59 UTC ~7,322.75 stop 7,140.25 | turn-of-month: last session of Dec, exit 2027-01-06 15:59 NY, stop 2.0xATR(91.2)
 2026-12-31 21:28:47 UTC ALERT MISSED tom_idx NDX-USD-PERP BUY at bar 12-31 20:59 UTC ~27,521.62 stop 26,476.30 | turn-of-month: last session of Dec, exit 2027-01-06 15:59 NY, stop 2.0xATR(522.7)
 2026-12-31 21:28:47 UTC ALERT MISSED noise_ndx NDX-USD-PERP -> FLAT at 12-31 20:31 UTC ~27,507.62 (noise-area check)
+2027-01-01 00:30:59 UTC ALERT noise_ndx froze (no update for 10379s) -> restarting it
