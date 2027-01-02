@@ -171,7 +171,7 @@ def run() -> pd.DataFrame:
     # signals can move by a bar and duplicate. Rows older than 2 days before the previous run's data end (longer
     # than any hold) stay exactly as first recorded; only newer rows are (re)computed. SMC has its own cursor.
     fz_path = OUT.parent / "forward_freeze.json"
-    data_end = min(d.index[-1] for d in data.values())
+    data_end = max(d.index[-1] for d in data.values())  # crypto is 24/7; the index stops on holidays and weekends (fixed 2027-01-02)
     freeze = pd.Timestamp(json.loads(fz_path.read_text())["data_end"]) - pd.Timedelta(days=2) if fz_path.exists() else None
     if freeze is not None and len(new):
         new = new[(new.strat == "smc") | (new.time >= freeze)]
