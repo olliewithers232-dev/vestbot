@@ -204,3 +204,4 @@
 2027-01-02 03:28:38 UTC ALERT MISSED noise_mom BTC-PERP -> FLAT at 01-02 02:01 UTC ~47,188.90 (noise-area check)
 2027-01-02 03:28:38 UTC ALERT MISSED noise_mom ETH-PERP -> SHORT at 01-02 01:01 UTC ~1,535.81 (noise-area check)
 2027-01-02 03:28:38 UTC ALERT MISSED noise_mom ETH-PERP -> FLAT at 01-02 02:01 UTC ~1,548.95 (noise-area check)
+2027-01-02 03:30:54 UTC ALERT noise_ndx froze (no update for 107574s) -> restarting it
